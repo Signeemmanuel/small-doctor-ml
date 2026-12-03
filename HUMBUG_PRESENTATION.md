@@ -78,7 +78,91 @@ In the **Brevitas** sweep, the uniform 8-bit QAT MLP reached **34.0% recall at 0
 
 ## 4. Reveal the Pareto frontier
 
-![Three views of estimated MCU energy versus pooled test recall. The 4 µJ ceiling retains 77 evaluations, the 1 µJ cut retains 51, and seven distinct points form the updated frontier.](HUMBUG_BUDGET_FRONTIER.png)
+### Data for the scatter plots
+
+Use **estimated energy per audio window** for x and **nominal pooled test recall at the 1% false-alarm benchmark** for y. The table keeps the precision available in the source ranking. The **4 µJ** view uses all 77 rows. In the **1 µJ** view, retain rows marked **Yes** and fade rows marked **No**. The frontier uses the **Yes** entries in the last column. **P49 and P50 overlap**, so draw a single marker at that coordinate. Cost evidence distinguishes counted MCU estimates from projected packed or simulated fits. [Source ranking](humbug_experiments_ranked_by_recall.csv)
+
+| Point ID | Model or configuration | Evaluation | Energy (µJ/window) | Pooled recall (%) | Cost evidence | ≤ 1 µJ | Pareto frontier |
+|---|---|---|---:|---:|---|:---:|---|
+| P01 | Pruned DenseNet | INT8 QAT (QNNPACK) | 0.458 | 78.7105 | Counted | Yes | Yes |
+| P02 | 32-band Base CNN, FFT 512 | INT8 QAT (QNNPACK) | 1.050 | 75.0325 | Counted | No | No |
+| P03 | MobileNetV2, Uncompressed | INT8 PTQ | 2.630 | 74.30 | Counted | No | No |
+| P04 | MobileNetV2, Unpruned + QAT4 | 4/8-bit weight QAT → ORT INT8 | 1.590 | 74.20 | Projected | No | No |
+| P05 | TC-ResNet8, fine-tuned from seed 1 | QNNPACK INT8 QAT | 2.414 | 74.00 | Counted | No | No |
+| P06 | MobileNetV2, 60% parameter target + QAT4 | 4/8-bit weight QAT → ORT INT8 | 0.960 | 74.00 | Projected | Yes | No |
+| P07 | Small DenseNet | INT8 QAT (QNNPACK) | 0.777 | 73.2151 | Counted | Yes | No |
+| P08 | Small DenseNet | INT8 QOperator PTQ | 0.777 | 73.16 | Counted | Yes | No |
+| P09 | MobileNetV2, 40% parameter target + QAT4 | 4/8-bit weight QAT → ORT INT8 | 0.750 | 73.00 | Projected | Yes | No |
+| P10 | Fine-tuned wide DS-CNN | INT8 PTQ | 0.696 | 72.67 | Counted | Yes | No |
+| P11 | Wide DS-CNN | Fixed-grid INT8 QAT export | 0.696 | 72.48 | Counted | Yes | No |
+| P12 | 32-band Base CNN, FFT 512 | INT8 PTQ | 1.050 | 72.20 | Counted | No | No |
+| P13 | Wide DS-CNN | INT8 PTQ | 0.696 | 72.03 | Counted | Yes | No |
+| P14 | TC-ResNet8, selected seed 1 | INT8 PTQ | 2.414 | 71.60 | Counted | No | No |
+| P15 | MobileNetV2, 60% parameter target | INT8 PTQ | 1.520 | 71.30 | Counted | No | No |
+| P16 | TC-ResNet8, 75% of channels kept | INT8 PTQ | 1.420 | 71.10 | Counted | No | No |
+| P17 | MobileNetV2, 40% parameter target | INT8 PTQ | 1.150 | 70.90 | Counted | No | No |
+| P18 | Distilled compact DS-CNN | INT8 PTQ | 0.406 | 70.79 | Counted | Yes | Yes |
+| P19 | BC-ResNet-1.25, Unpruned + QAT4 | 4/8-bit weight QAT → ORT INT8 | 1.880 | 70.70 | Projected | No | No |
+| P20 | BC-ResNet-1.25, Uncompressed | INT8 PTQ | 2.590 | 70.60 | Counted | No | No |
+| P21 | Compact DS-CNN | INT8 QAT (QNNPACK) | 0.406 | 70.5755 | Counted | Yes | No |
+| P22 | Distilled compact DS-CNN | INT8 QAT (QNNPACK) | 0.406 | 69.7101 | Counted | Yes | No |
+| P23 | BC-ResNet-1.25, 60% parameter target + QAT4 | 4/8-bit weight QAT → ORT INT8 | 1.190 | 67.80 | Projected | No | No |
+| P24 | BC-ResNet-1.25, 40% parameter target + QAT4 | 4/8-bit weight QAT → ORT INT8 | 0.890 | 67.80 | Projected | Yes | No |
+| P25 | MobileNetV2, 75% unstructured sparsity | INT8 PTQ, sparse storage projected | 1.580 | 67.80 | Projected | No | No |
+| P26 | Compact DS-CNN | INT8 PTQ | 0.406 | 67.29 | Counted | Yes | No |
+| P27 | MobileNetV2, 25% parameter target + QAT4 | 4/8-bit weight QAT → ORT INT8 | 0.460 | 64.80 | Projected | Yes | No |
+| P28 | BC-ResNet-1.25, 60% parameter target | INT8 PTQ | 1.570 | 64.70 | Counted | No | No |
+| P29 | BC-ResNet-1.25, 40% parameter target | INT8 PTQ | 1.140 | 64.30 | Counted | No | No |
+| P30 | BC-ResNet-1.25, 75% unstructured sparsity | INT8 PTQ, sparse storage projected | 1.830 | 64.20 | Projected | No | No |
+| P31 | TC-ResNet8, 50% of channels kept | INT8 PTQ | 0.690 | 63.00 | Counted | Yes | No |
+| P32 | MobileNetV2, 25% parameter target | INT8 PTQ | 0.670 | 62.00 | Counted | Yes | No |
+| P33 | 40-band Base CNN + SNR mixing | INT8 PTQ | 1.110 | 61.70 | Counted | No | No |
+| P34 | BC-ResNet-1.25, 25% parameter target + QAT4 | 4/8-bit weight QAT → ORT INT8 | 0.550 | 61.40 | Projected | Yes | No |
+| P35 | 40-band Base CNN + QAT8 | INT8 PTQ after QAT | 1.110 | 61.20 | Counted | No | No |
+| P36 | Pruned DenseNet | INT8 QOperator PTQ | 0.458 | 60.51 | Counted | Yes | No |
+| P37 | TC-ResNet8, 35% of channels kept | INT8 PTQ | 0.430 | 60.20 | Counted | Yes | No |
+| P38 | Full-width distilled 40-band Base CNN | INT8 PTQ | 1.110 | 59.80 | Counted | No | No |
+| P39 | Half-width 40-band Base CNN, trained from scratch | INT8 PTQ | 0.360 | 59.70 | Counted | Yes | Yes |
+| P40 | BC-ResNet-1.25, 25% parameter target | INT8 PTQ | 0.680 | 59.00 | Counted | Yes | No |
+| P41 | 40-band Base CNN, 75% of filters kept | INT8 PTQ | 0.680 | 58.20 | Counted | Yes | No |
+| P42 | 40-band Base CNN, 50% of filters kept | INT8 PTQ | 0.360 | 55.10 | Counted | Yes | No |
+| P43 | Half-width distilled 40-band Base CNN | INT8 PTQ | 0.360 | 50.00 | Counted | Yes | No |
+| P44 | 128-band 2D CNN, 60% parameter target + QAT4 | 4/8-bit weight QAT → ORT INT8 | 0.620 | 38.40 | Projected | Yes | No |
+| P45 | 128-band 2D CNN, 60% parameter target | INT8 PTQ | 0.880 | 36.90 | Counted | Yes | No |
+| P46 | 128-band 2D CNN, 40% parameter target | INT8 PTQ | 0.680 | 36.10 | Counted | Yes | No |
+| P47 | 128-band 2D CNN, 75% unstructured sparsity | INT8 PTQ, sparse storage projected | 0.890 | 35.00 | Projected | Yes | No |
+| P48 | 128-band 2D CNN, Unpruned + QAT4 | 4/8-bit weight QAT → ORT INT8 | 0.900 | 34.60 | Projected | Yes | No |
+| P49 | Two-layer MFCC flux MLP | INT8 PTQ | 0.351 | 34.60 | Counted | Yes | Yes |
+| P50 | Two-layer MFCC flux MLP, FFT 2048 / 128 mel | ONNX static int8 | 0.351 | 34.60 | Counted | Yes | Shares P49 |
+| P51 | 128-band 2D CNN, 40% parameter target + QAT4 | 4/8-bit weight QAT → ORT INT8 | 0.500 | 34.50 | Projected | Yes | No |
+| P52 | Three-layer MFCC flux MLP | INT8 QAT (QNNPACK) | 0.430 | 34.3574 | Counted | Yes | No |
+| P53 | Two-layer MFCC flux MLP, FFT 2048 / 128 mel | Mixed 8 → 4 bits PTQ | 0.351 | 34.30 | Projected | Yes | No |
+| P54 | Two-layer MFCC flux MLP, FFT 2048 / 128 mel | Uniform 8-bit PTQ | 0.356 | 34.10 | Projected | Yes | No |
+| P55 | Three-layer MFCC flux MLP | INT8 PTQ | 0.430 | 34.00 | Counted | Yes | No |
+| P56 | Two-layer MFCC flux MLP, FFT 2048 / 128 mel | Uniform 8-bit QAT | 0.356 | 34.00 | Projected | Yes | No |
+| P57 | 128-band 2D CNN, Uncompressed | INT8 PTQ | 1.360 | 33.90 | Counted | No | No |
+| P58 | Two-layer MFCC flux MLP, FFT 2048 / 128 mel | Mixed 8 → 4 bits QAT | 0.351 | 33.70 | Projected | Yes | No |
+| P59 | Two-layer MFCC flux MLP, FFT 2048 / 128 mel | Uniform 6-bit QAT | 0.325 | 33.30 | Projected | Yes | Yes |
+| P60 | Two-layer MFCC flux MLP, FFT 2048 / 128 mel | Uniform 6-bit PTQ | 0.325 | 33.00 | Projected | Yes | No |
+| P61 | MFCC 1D CNN | INT8 PTQ | 0.641 | 30.80 | Counted | Yes | No |
+| P62 | MFCC 1D CNN | INT8 QAT (QNNPACK) | 0.641 | 30.3332 | Counted | Yes | No |
+| P63 | 128-band log-Mel 2D CNN, MFCC sweep reference | INT8 PTQ | 1.358 | 29.50 | Counted | No | No |
+| P64 | MFCC flux logistic regression | INT8 QAT (QNNPACK) | 0.239 | 28.7033 | Counted | Yes | Yes |
+| P65 | MFCC flux logistic regression | INT8 PTQ | 0.239 | 27.50 | Counted | Yes | No |
+| P66 | 128-band 2D CNN, three-seed rerun | INT8 PTQ | 1.358 | 26.70 | Counted | No | No |
+| P67 | 128-band 2D CNN, 25% parameter target + QAT4 | 4/8-bit weight QAT → ORT INT8 | 0.370 | 25.10 | Projected | Yes | No |
+| P68 | Original baseline | INT8 PTQ | 1.358 | 24.30 | Counted | No | No |
+| P69 | 40-band Base CNN, 25% of filters kept | INT8 PTQ | 0.170 | 22.40 | Counted | Yes | Yes |
+| P70 | MFCC 2D CNN | INT8 PTQ | 1.217 | 20.10 | Counted | No | No |
+| P71 | 128-band 2D CNN, initial rerun | INT8 PTQ | 1.358 | 17.60 | Counted | No | No |
+| P72 | MFCC 2D CNN | INT8 QAT (QNNPACK) | 1.217 | 17.4528 | Counted | No | No |
+| P73 | 128-band 2D CNN, 25% parameter target | INT8 PTQ | 0.460 | 13.80 | Counted | Yes | No |
+| P74 | Two-layer MFCC flux MLP, FFT 2048 / 128 mel | Mixed 4 → 8 bits QAT | 0.302 | 11.50 | Projected | Yes | No |
+| P75 | Two-layer MFCC flux MLP, FFT 2048 / 128 mel | Uniform 4-bit QAT | 0.297 | 10.50 | Projected | Yes | No |
+| P76 | Two-layer MFCC flux MLP, FFT 2048 / 128 mel | Mixed 4 → 8 bits PTQ | 0.302 | 7.70 | Projected | Yes | No |
+| P77 | Two-layer MFCC flux MLP, FFT 2048 / 128 mel | Uniform 4-bit PTQ | 0.297 | 7.10 | Projected | Yes | No |
+
+### Updated Pareto frontier
 
 A configuration lies on the frontier when no other eligible point delivers at least as much recall for at most as much energy, with an improvement on either measure. Recomputing from the current deployment ranking, including the INT8 QAT follow-up, leaves **seven distinct nominal pooled recall points**. The frontier is the same at both ceilings because every point above 1 µJ was already surpassed on recall by a lower-energy point. The two equivalent static INT8 MLP rows share one point. [Ranked evaluations](humbug_experiments_ranked_by_recall.csv) · [INT8 QAT follow-up](NOTEBOOK_EXPERIMENTS.md#15-int8-qat-follow-up)
 
