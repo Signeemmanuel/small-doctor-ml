@@ -290,31 +290,31 @@ These 70 rows include the original INT8, mixed-precision and simulated low-bit n
 
 ## 10. Energy–recall Pareto frontiers
 
-A configuration is on a frontier when no other included configuration uses equal or less energy and achieves equal or higher recall, with at least one strict improvement. Energy is estimated per window and recall is the saved point estimate at the nominal split-local 1% false-alarm threshold. Each recall column has its own frontier. A dash indicates the configuration falls outside that column's frontier.
+This table uses the original notebook evaluations. A configuration is on a frontier when no other included configuration uses equal or less energy and achieves equal or higher recall, with at least one strict improvement. Energy is estimated per window and recall is the saved point estimate at the nominal split-local 1% false-alarm threshold. The recall columns report the saved scores and the frontier column records which objectives each row leads on. The [presentation frontier](HUMBUG_PRESENTATION.md#updated-pareto-frontier) includes the later QAT results.
 
 † Energy assumes effective low-bit arithmetic or packed weight storage, as applicable. Close points are sensitive to score variability and rounding in the saved runs. The two entries for the same static INT8 flux benchmark in sections 7 and 8 share one point in the frontier calculation.
 
-| Configuration | Est. µJ/window | Pooled recall | Tanzania recall | UK recall | Source section |
-|---|---:|---:|---:|---:|---:|
-| Baseline CNN, 25% of filters kept | 0.17 | 22.4% | 21.7% | 30.0% | 3 |
-| MFCC flux logistic regression | 0.239 | 27.5% | 37.3% | — | 7 |
-| MFCC flux MLP, Uniform 6-bit QAT† | 0.325 | 33.3% | 43.9% | — | 8 |
-| MFCC flux MLP, HGQ2 β=3 × 10⁻⁶† | 0.342 | 33.7% | 44.5% | — | 8 |
-| MFCC flux MLP, HGQ2 β=10⁻⁷† | 0.346 | 34.3% | 45.6% | — | 8 |
-| MFCC flux MLP, static INT8 | 0.351 | 34.6% | — | — | 7 |
-| Half-width baseline CNN, trained from scratch | 0.36 | 59.7% | 69.4% | 36.6% | 3 |
-| Baseline CNN, 25% parameter target + QAT4† | 0.37 | — | — | 43.5% | 6 |
-| Distilled compact DS-CNN | 0.406 | 70.79% | 83.91% | — | 4 |
-| Pruned DenseNet | 0.458 | — | — | 46.36% | 4 |
-| BC-ResNet-1.25, 25% parameter target + QAT4† | 0.55 | — | — | 46.7% | 6 |
-| Wide DS-CNN, fine-tuned PTQ | 0.696 | 72.67% | — | — | 4 |
-| Wide DS-CNN, original PTQ | 0.696 | — | 84.42% | — | 4 |
-| MobileNetV2, 40% parameter target + QAT4† | 0.75 | 73.0% | 85.4% | — | 6 |
-| Small DenseNet | 0.777 | 73.16% | — | — | 4 |
-| MobileNetV2, 60% parameter target + QAT4† | 0.96 | 74.0% | 86.4% | — | 6 |
-| BC-ResNet-1.25, 60% parameter target | 1.57 | — | — | 47.1% | 6 |
-| MobileNetV2, unpruned + QAT4† | 1.59 | 74.2% | 86.8% | — | 6 |
-| MobileNetV2, uncompressed INT8 | 2.63 | 74.3% | — | — | 6 |
+| Configuration | Est. µJ/window | Pooled recall | Tanzania recall | UK recall | On the frontier for | Source section |
+|---|---:|---:|---:|---:|---|---:|
+| Baseline CNN, 25% of filters kept | 0.17 | 22.4% | 21.7% | 30.0% | Pooled, Tanzania, UK | 3 |
+| MFCC flux logistic regression | 0.239 | 27.5% | 37.3% | 1.0% | Pooled, Tanzania | 7 |
+| MFCC flux MLP, Uniform 6-bit QAT† | 0.325 | 33.3% | 43.9% | 4.5% | Pooled, Tanzania | 8 |
+| MFCC flux MLP, HGQ2 β=3 × 10⁻⁶† | 0.342 | 33.7% | 44.5% | 4.1% | Pooled, Tanzania | 8 |
+| MFCC flux MLP, HGQ2 β=10⁻⁷† | 0.346 | 34.3% | 45.6% | 3.9% | Pooled, Tanzania | 8 |
+| MFCC flux MLP, static INT8 | 0.351 | 34.6% | 45.3% | 4.0% | Pooled | 7 |
+| Half-width baseline CNN, trained from scratch | 0.36 | 59.7% | 69.4% | 36.6% | Pooled, Tanzania, UK | 3 |
+| Baseline CNN, 25% parameter target + QAT4† | 0.37 | 25.1% | 22.1% | 43.5% | UK | 6 |
+| Distilled compact DS-CNN | 0.406 | 70.79% | 83.91% | 32.46% | Pooled, Tanzania | 4 |
+| Pruned DenseNet | 0.458 | 60.51% | 66.53% | 46.36% | UK | 4 |
+| BC-ResNet-1.25, 25% parameter target + QAT4† | 0.55 | 61.4% | 68.1% | 46.7% | UK | 6 |
+| Wide DS-CNN, fine-tuned PTQ | 0.696 | 72.67% | 84.25% | 35.34% | Pooled | 4 |
+| Wide DS-CNN, original PTQ | 0.696 | 72.03% | 84.42% | 35.78% | Tanzania | 4 |
+| MobileNetV2, 40% parameter target + QAT4† | 0.75 | 73.0% | 85.4% | 39.0% | Pooled, Tanzania | 6 |
+| Small DenseNet | 0.777 | 73.16% | 82.22% | 44.63% | Pooled | 4 |
+| MobileNetV2, 60% parameter target + QAT4† | 0.96 | 74.0% | 86.4% | 40.2% | Pooled, Tanzania | 6 |
+| BC-ResNet-1.25, 60% parameter target | 1.57 | 64.7% | 71.6% | 47.1% | UK | 6 |
+| MobileNetV2, unpruned + QAT4† | 1.59 | 74.2% | 86.8% | 39.5% | Pooled, Tanzania | 6 |
+| MobileNetV2, uncompressed INT8 | 2.63 | 74.3% | 86.3% | 41.0% | Pooled | 6 |
 
 ### Pooled frontier with a fixed validation cutoff
 
@@ -481,7 +481,7 @@ This ranking applies the Chit 5 limits of 16 KiB weights, 32 KiB peak model acti
 | 76 | MFCC flux MLP, FFT 2048 / 128 mel | Mixed 4 → 8 bits PTQ | 8 | 3 | 7.7% | 0.682 | 20 | 738 | 1,010,390 | 704 | 1,011,094 | 52 | 436 | 20.22 / 10.11 | 0.302 | — | Projected fit |
 | 77 | MFCC flux MLP, FFT 2048 / 128 mel | Uniform 4-bit PTQ | 8 | 3 | 7.1% | 0.683 | 20 | 738 | 1,010,390 | 704 | 1,011,094 | 52 | 403 | 20.22 / 10.11 | 0.297 | — | Projected fit |
 
-Pooled recall here uses the nominal split-local 1% false-alarm benchmark. For a single threshold carried from validation into the pooled test set, compact DS-CNN PTQ has the highest reported recall among rows with false alarms at or below 1%. It reaches 53.76% recall and 0.25% false alarms at 0.406 estimated µJ per window.
+Pooled recall here uses the nominal split-local 1% false-alarm benchmark. For a single threshold carried from validation into the pooled test set, compact DS-CNN INT8 QAT has the highest reported recall among rows with false alarms at or below 1%. It reaches 57.64% recall and 0.127% false alarms at 0.406 estimated µJ per window in one seed. The three-seed compact PTQ reference reaches 53.76% recall and 0.25% false alarms at the same energy estimate.
 
 ## 13. INT8 shortlist before follow-up QAT
 

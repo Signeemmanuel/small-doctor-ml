@@ -17,15 +17,15 @@ The other MFCC models were a three-layer flux MLP (34.0% FP32 recall), a tempora
 
 ### Log-Mel spectrogram models
 
-| Model | Architecture and result |
-|---|---|
-| **Original baseline** | Untweaked course run. Three strided 2D convolutions with 8 → 16 → 32 channels, global average pooling, and a two-logit head on 128-band log-Mel inputs. FP32 recall was 85.4% on validation and 25.0% on the pooled unseen test set. |
-| **Base CNN** | The notebook’s name for the three-stage 2D CNN used with the updated frontend and training recipe. Band-limited log-Mel with training-time noise mixing reached 61.7% FP32 recall with 40 bands and 72.1% with 32 bands and a 512-point FFT. |
-| **Depthwise-separable CNN (DS-CNN)** | A strided convolution followed by three depthwise–pointwise blocks on 48-band log-Mel inputs. Wide and compact versions reached 72.7% and 67.4% FP32 recall, respectively. |
-| **Small DenseNet** | Two dense blocks concatenate earlier feature maps on 48-band inputs. Each dense layer adds four channels in the full model and two in the pruned version. |
-| **TC-ResNet8** | A temporal 1D residual CNN that treats the 40 mel bands as channels and convolves over time. |
-| **BC-ResNet-1.25** | Broadcast residual blocks process the frequency and time axes separately on 40-band inputs. |
-| **MobileNetV2** | Inverted residual blocks use pointwise expansion, depthwise convolution, and pointwise projection on 40-band inputs. |
+| Model | Architecture | Pooled test recall |
+|---|---|---|
+| **Original baseline** | Untweaked course run. Three strided 2D convolutions with 8 → 16 → 32 channels, global average pooling, and a two-logit head on 128-band log-Mel inputs. | **25.0% FP32** and **24.3% INT8 PTQ**. FP32 validation recall was 85.4%. |
+| **Base CNN** | The notebook’s name for the three-stage 2D CNN used with band-limited log-Mel and training-time noise mixing. | **61.7% FP32** with 40 bands. The 32-band, 512-point FFT version reached **72.1% FP32** and **72.2% INT8 PTQ**. |
+| **Depthwise-separable CNN (DS-CNN)** | A strided convolution followed by three depthwise–pointwise blocks on 48-band log-Mel inputs. | Wide and compact versions reached **72.7%** and **67.4% FP32**, respectively. Their supervised INT8 PTQ runs reached **72.03%** and **67.29%**. |
+| **Small DenseNet** | Two dense blocks concatenate earlier feature maps on 48-band inputs. Each dense layer adds four channels in the full model and two in the pruned version. | **73.16%** full and **60.51%** pruned with INT8 PTQ. The pruned model reached **78.71%** in the single-seed INT8 QAT follow-up. |
+| **TC-ResNet8** | A temporal 1D residual CNN that treats the 40 mel bands as channels and convolves over time. | **70.0% FP32** across three seeds. The selected seed reached **71.6% INT8 PTQ** and **74.0% INT8 QAT**. |
+| **BC-ResNet-1.25** | Broadcast residual blocks process the frequency and time axes separately on 40-band inputs. | **70.6% INT8 PTQ**, full width. |
+| **MobileNetV2** | Inverted residual blocks use pointwise expansion, depthwise convolution, and pointwise projection on 40-band inputs. | **74.3% INT8 PTQ**, full width. |
 
 The architecture comparisons reflect the full pipelines, including differences in features and training. [FP32 results](NOTEBOOK_EXPERIMENTS.md#fp32-reference-evaluations) · [Spectrogram model definitions](NOTEBOOK_EXPERIMENTS.md#4-depthwise-separable-cnn-and-small-densenet)
 
