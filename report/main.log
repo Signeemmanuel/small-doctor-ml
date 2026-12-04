@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.9.17)  4 DEC 2026 22:01
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.9.17)  4 DEC 2026 22:22
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -967,7 +967,7 @@ Package rerunfilecheck Info: File `main.out' has not changed.
  ) 
 Here is how much of TeX's memory you used:
  27882 strings out of 467871
- 521990 string characters out of 5419828
+ 521993 string characters out of 5419828
  958038 words of memory out of 5000000
  56001 multiletter control sequences out of 15000+600000
  665125 words of font info for 273 fonts, out of 8000000 for 9000
@@ -989,7 +989,7 @@ pData/Local/Programs/MiKTeX/fonts/type1/urw/courier/ucrr8a.pfb><C:/Users/HP/App
 Data/Local/Programs/MiKTeX/fonts/type1/urw/times/utmb8a.pfb><C:/Users/HP/AppDat
 a/Local/Programs/MiKTeX/fonts/type1/urw/times/utmr8a.pfb><C:/Users/HP/AppData/L
 ocal/Programs/MiKTeX/fonts/type1/urw/times/utmri8a.pfb>
-Output written on main.pdf (4 pages, 561999 bytes).
+Output written on main.pdf (4 pages, 562289 bytes).
 PDF statistics:
  403 PDF objects out of 1000 (max. 8388607)
  41 named destinations out of 1000 (max. 500000)
