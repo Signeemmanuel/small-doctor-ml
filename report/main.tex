@@ -59,6 +59,10 @@
 Malaria killed an estimated 597{,}000 people in 2023, 95\% of them in the WHO African Region. A sensor that hears wingbeats overnight could tell a control team where to spray. We build that detector for a microcontroller (1.92\,s of 8\,kHz audio in, ``mosquito or not'' out) under 16\,KiB of INT8 weights, 32\,KiB of activations, 100\,ms, and an energy budget we tighten from 4\uJ{} to 1\uJ{} per decision. The course baseline scores 85.4\% recall on validation but 25.0\% on unseen sites, because the training ``mosquito'' is mostly recording-rig rumble below 100\,Hz; starting the filterbank at 150\,Hz roughly triples test recall. Energy is dominated by weight reads, so removing whole channels and storing fewer bits pays off, while unstructured sparsity and sub-8-bit classifiers barely help once the audio front end (the FFT and mel filterbank that turn audio into a spectrogram) dominates. Distillation and quantization-aware training recover recall at zero inference cost. Across 77 evaluations, the energy--recall frontier ends at a pruned INT8-QAT DenseNet: 78.7\% recall at 1\% false alarms for 0.458\uJ{} and 1{,}360 weight bytes.
 \end{abstract}
 
+\vskip -0.05in
+{\centering\small Code, notebooks and slides: \href{https://github.com/Signeemmanuel/small-doctor-ml}{github.com/Signeemmanuel/small-doctor-ml}\par}
+\vskip 0.05in
+
 %=====================================================================
 \section{Motivation and task}
 \label{sec:intro}
@@ -198,7 +202,7 @@ In this instance, QAT raised the pruned DenseNet's recall from 72.6\% to \textbf
 \section{Results: two cuts and a frontier}
 \label{sec:results}
 
-We collect 77 INT8-or-lower evaluations that already satisfy the counted weight, activation and latency limits. All 77 pass the card's 4\uJ{} (the most expensive is 2.63\uJ). At our 1\uJ{} goal, 51 remain; the casualties include the 32-band Base CNN with INT8 QAT, the second-best recall overall (75.0\%) at 1.05\uJ. A configuration is \emph{Pareto-optimal} if no other point has $E' \le E$ and $R' \ge R$ with one inequality strict. Seven points form the frontier (\cref{fig:pareto}), from a quarter-width Base CNN (22.4\% at 0.170\uJ) to the pruned DenseNet with INT8 QAT (78.7\% at 0.458\uJ); it is identical at both ceilings because every point above 1\uJ{} is dominated by a cheaper one. The steep middle matters most: $+0.046$\uJ{} buys $+11.1$ points and another $+0.052$\uJ{} buys $+7.9$.
+All 77 INT8-or-lower evaluations meet the weight, activation, latency and 4\uJ{} limits; at our 1\uJ{} goal, 51 remain, losing the second-best recall overall (32-band Base CNN with QAT, 75.0\% at 1.05\uJ). A configuration is \emph{Pareto-optimal} if no other point has $E' \le E$ and $R' \ge R$ with one inequality strict. Seven points form the frontier (\cref{fig:pareto}), from a quarter-width Base CNN (22.4\% at 0.170\uJ) to the pruned DenseNet with INT8 QAT (78.7\% at 0.458\uJ); it is identical at both ceilings because every point above 1\uJ{} is dominated by a cheaper one. The steep middle matters most: $+0.046$\uJ{} buys $+11.1$ points and another $+0.052$\uJ{} buys $+7.9$.
 
 \begin{figure*}[t]
   \centering
@@ -241,7 +245,7 @@ Latency (50\,MMAC/s) & 14.4\ms & 11.8\ms \\
 
 \textbf{What moved the needle.} In order: the \emph{data} (removing rig rumble took recall from 25\% to 62--72\%), weight-thrifty \emph{architectures}, \emph{structured} pruning with packed low-bit weights, then \emph{distillation and QAT}, which are free at inference.
 
-\textbf{In the field.} Against the INT8 course baseline, the pruned DenseNet hears $3.2\times$ more mosquitoes (${\approx}266$ instead of ${\approx}82$ of the 338 in a typical night) for $3\times$ less energy per decision (from 1.358 to 0.458\uJ) and a $4.4\times$ smaller model. A year of nightly listening costs $365 \cdot 22{,}500 \cdot 0.458\,\mu\mathrm{J} \approx 3.8$\,J of computation, about 0.15\% of a 2.4\,kJ CR2032 coin cell (the baseline needs 0.46\%, an FP32 baseline ${\approx}3.8\%$).
+\textbf{In the field.} Against the INT8 course baseline, the pruned DenseNet hears $3.2\times$ more mosquitoes (${\approx}266$ instead of ${\approx}82$ of the 338 in a typical night) for $3\times$ less energy per decision (from 1.358 to 0.458\uJ) and a $4.4\times$ smaller model. A year of nightly listening costs $365 \cdot 22{,}500 \cdot 0.458\,\mu\mathrm{J} \approx 3.8$\,J of computation, about 0.15\% of a 2.4\,kJ CR2032 coin cell (baseline: 0.46\%).
 
 \textbf{Limitations.} Energy is counted with \cref{eq:energy}, not measured; low-bit costs are projections; microphone, ADC and sleep power are excluded. The headline result is one seed, partly helped by extra training, and transferred thresholds cut recall to ${\approx}50\%$: site calibration and on-device measurement come next.
 
