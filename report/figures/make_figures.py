@@ -1,9 +1,9 @@
 """Builds every figure in the report from the project's own data.
 
 Run from anywhere:  python report/figures/make_figures.py
-Sources: the 77-point deployment ranking embedded in mosquito/index.html (same numbers as
-HUMBUG_PRESENTATION.md, section 4), the audio clips in mosquito/media/sounds, and the results
-tables in NOTEBOOK_EXPERIMENTS.md (copied below where noted).
+Sources: the 77-point deployment ranking in mosquito/index.html and HUMBUG_PRESENTATION.md,
+the audio clips in mosquito/media/sounds, and the experiment results in
+humbug_experiments_ranked_by_recall.csv.
 """
 import json, re, wave, pathlib
 import numpy as np
@@ -116,7 +116,7 @@ def fig_levers():
     ax.axhline(4, color="#e0453a", ls=":", lw=.8); ax.text(2.5, 4.15, "4 µJ", color="#e0453a", fontsize=5.5, ha="right")
     ax.set_xticks(xi); ax.set_xticklabels(names); ax.set_ylabel("µJ / window"); ax.set_ylim(0, 12.8)
     ax.legend(frameon=False, loc="upper right"); ax.set_title("(a) precision: FP32 vs INT8", pad=2)
-    # (b) MobileNetV2 ladder (NOTEBOOK_EXPERIMENTS.md, section 6)
+    # (b) MobileNetV2 compression ladder (notebook 02D)
     ax = axes[1]
     pr = [("INT8", 2.63, 74.3), ("60%", 1.52, 71.3), ("40%", 1.15, 70.9), ("25%", .67, 62.0)]
     q4 = [("QAT4", 1.59, 74.2), ("60%+QAT4", .96, 74.0), ("40%+QAT4", .75, 73.0), ("25%+QAT4", .46, 64.8)]
@@ -129,7 +129,7 @@ def fig_levers():
     for lab, e, r in pr: ax.annotate(lab, (e, r), xytext=(2, -7), textcoords="offset points", fontsize=5.2)
     ax.set_xlabel("µJ / window"); ax.set_ylabel("recall (%)"); ax.set_ylim(60, 77)
     ax.legend(frameon=False, loc="lower right", fontsize=5.2); ax.set_title("(b) MobileNetV2: prune, then pack", pad=2)
-    # (c) MFCC flux MLP precision sweep (section 8)
+    # (c) MFCC flux MLP precision sweep (notebook 03B)
     ax = axes[2]
     pts = [("INT8", .351, 34.6), ("8-bit QAT", .356, 34.0), ("6-bit QAT", .325, 33.3), ("4-bit QAT", .297, 10.5),
            ("8→4", .351, 33.7), ("4→8", .302, 11.5), ("HGQ2 light", .346, 34.3), ("HGQ2 strong", .342, 33.7)]
