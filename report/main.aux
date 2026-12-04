@@ -1,0 +1,76 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{who2024malaria}
+\citation{kiskin2021humbugdb}
+\citation{horowitz2014energy}
+\newlabel{sec:intro}{{1}{1}{}{section.1}{}}
+\newlabel{sec:intro@cref}{{[section][1][]1}{[1][1][]1}{}{}{}}
+\newlabel{eq:metric}{{1}{1}{}{equation.1}{}}
+\newlabel{eq:metric@cref}{{[equation][1][]1}{[1][1][]1}{}{}{}}
+\newlabel{eq:energy}{{2}{1}{}{equation.2}{}}
+\newlabel{eq:energy@cref}{{[equation][2][]2}{[1][1][]1}{}{}{}}
+\citation{park2019specaugment}
+\citation{davis1980mfcc}
+\citation{howard2017mobilenets,zhang2017hello}
+\citation{huang2017densenet}
+\citation{sandler2018mobilenetv2}
+\citation{kim2021bcresnet}
+\citation{choi2019tcresnet}
+\citation{jacob2018quantization}
+\citation{han2016deep,li2017pruning}
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:spectra}{{1}{2}{The same label, two different sounds. (a) A training ``mosquito'' from a cup recording is almost entirely rig rumble. (b) A field mosquito is a wingbeat tone near 550\,Hz plus its harmonic. Our front ends start at 150\,Hz (dashed)}{figure.caption.1}{}}
+\newlabel{fig:spectra@cref}{{[figure][1][]1}{[1][2][]2}{}{}{}}
+\newlabel{sec:data}{{2}{2}{}{section.2}{}}
+\newlabel{sec:data@cref}{{[section][2][]2}{[1][1][]2}{}{}{}}
+\newlabel{eq:logmel}{{3}{2}{}{equation.3}{}}
+\newlabel{eq:logmel@cref}{{[equation][3][]3}{[1][2][]2}{}{}{}}
+\newlabel{eq:flux}{{4}{2}{}{equation.4}{}}
+\newlabel{eq:flux@cref}{{[equation][4][]4}{[1][2][]2}{}{}{}}
+\newlabel{sec:models}{{3}{2}{}{section.3}{}}
+\newlabel{sec:models@cref}{{[section][3][]3}{[1][2][]2}{}{}{}}
+\newlabel{sec:compress}{{4}{2}{}{section.4}{}}
+\newlabel{sec:compress@cref}{{[section][4][]4}{[1][2][]2}{}{}{}}
+\newlabel{eq:quant}{{5}{2}{}{equation.5}{}}
+\newlabel{eq:quant@cref}{{[equation][5][]5}{[1][2][]2}{}{}{}}
+\citation{hinton2015distilling}
+\citation{bengio2013ste}
+\citation{brevitas}
+\citation{sun2024hgq}
+\newlabel{tab:models}{{1}{3}{Every model family. Costs are per 1.92\,s window, include the audio front end, and assume INT8 deployment; latency at 50\,M\,MAC/s. Recall is pooled test recall at the nominal 1\% false-alarm point (\cref {eq:metric}); * marks a three-seed FP32 mean. The last column is the best result each family reaches at $\le 1$\uJ {} with any compression of \cref {sec:compress}; $\dagger $ projected cost, $\ddagger $ single seed}{table.caption.2}{}}
+\newlabel{tab:models@cref}{{[table][1][]1}{[1][2][]3}{}{}{}}
+\newlabel{eq:kd}{{6}{3}{}{equation.6}{}}
+\newlabel{eq:kd@cref}{{[equation][6][]6}{[1][3][]3}{}{}{}}
+\newlabel{tab:final}{{2}{3}{Finalists under 1\uJ . Nominal: threshold from the test split's own backgrounds. Transferred: validation threshold applied to test, with the realised false-alarm (FA) rate}{table.caption.5}{}}
+\newlabel{tab:final@cref}{{[table][2][]2}{[1][3][]3}{}{}{}}
+\newlabel{sec:results}{{5}{3}{}{section.5}{}}
+\newlabel{sec:results@cref}{{[section][5][]5}{[1][3][]3}{}{}{}}
+\bibdata{references}
+\bibcite{bengio2013ste}{{1}{2013}{{Bengio et~al.}}{{Bengio, L{\'e}onard, and Courville}}}
+\bibcite{choi2019tcresnet}{{2}{2019}{{Choi et~al.}}{{}}}
+\bibcite{davis1980mfcc}{{3}{1980}{{Davis \& Mermelstein}}{{Davis and Mermelstein}}}
+\bibcite{han2016deep}{{4}{2016}{{Han et~al.}}{{Han, Mao, and Dally}}}
+\bibcite{hinton2015distilling}{{5}{2015}{{Hinton et~al.}}{{Hinton, Vinyals, and Dean}}}
+\bibcite{horowitz2014energy}{{6}{2014}{{Horowitz}}{{}}}
+\bibcite{howard2017mobilenets}{{7}{2017}{{Howard et~al.}}{{}}}
+\bibcite{huang2017densenet}{{8}{2017}{{Huang et~al.}}{{}}}
+\bibcite{jacob2018quantization}{{9}{2018}{{Jacob et~al.}}{{}}}
+\bibcite{kim2021bcresnet}{{10}{2021}{{Kim et~al.}}{{}}}
+\bibcite{kiskin2021humbugdb}{{11}{2021}{{Kiskin et~al.}}{{}}}
+\bibcite{li2017pruning}{{12}{2017}{{Li et~al.}}{{}}}
+\bibcite{brevitas}{{13}{2023}{{Pappalardo}}{{}}}
+\bibcite{park2019specaugment}{{14}{2019}{{Park et~al.}}{{}}}
+\bibcite{sandler2018mobilenetv2}{{15}{2018}{{Sandler et~al.}}{{}}}
+\bibcite{sun2024hgq}{{16}{2024}{{Sun et~al.}}{{}}}
+\bibcite{who2024malaria}{{17}{2024}{{WHO}}{{}}}
+\bibcite{zhang2017hello}{{18}{2017}{{Zhang et~al.}}{{}}}
+\bibstyle{icml2026}
+\newlabel{fig:levers}{{2}{4}{What each lever buys. (a) INT8 vs.\ FP32 estimate (\cref {eq:energy}). (b) MobileNetV2: structured pruning beats 75\% sparsity ($\times $); packed 4-bit weights (dashed, projected) recover recall. (c) MFCC MLP: the front end (shaded) dominates, so fewer bits save little}{figure.caption.3}{}}
+\newlabel{fig:levers@cref}{{[figure][2][]2}{[1][3][]4}{}{}{}}
+\newlabel{fig:pareto}{{3}{4}{All 77 INT8-or-lower evaluations. The green staircase is the energy--recall Pareto frontier; points right of our 1\uJ {} line fall out at the second cut. The ringed point is the course baseline (1.358\uJ , 24.3\%)}{figure.caption.4}{}}
+\newlabel{fig:pareto@cref}{{[figure][3][]3}{[1][3][]4}{}{}{}}
+\newlabel{sec:discussion}{{6}{4}{}{section.6}{}}
+\newlabel{sec:discussion@cref}{{[section][6][]6}{[1][4][]4}{}{}{}}
+\gdef \@abspage@last{4}

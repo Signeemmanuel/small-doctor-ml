@@ -337,9 +337,8 @@ body.overview #ov{display:grid;grid-template-columns:repeat(auto-fill,minmax(280
   <h1 class="a" style="--d:.15s">Small<br><span class="blood">Doctor</span></h1>
   <div class="row a" style="--d:.4s;gap:34px">
     <div class="sub">Listening for <span class="hum">malaria mosquitoes</span> on a microcontroller</div>
-    <button class="hum-btn" data-hum><span class="dot"></span>play the hum (H)</button>
   </div>
-  <aside class="notes">Group: <b>Small Doctor</b>. Press <b>H</b> (or the button) to play a synthesized wingbeat hum: ~480 Hz with its harmonic. That sound is our whole signal. Background sound: 0:22–0:35 of media/small-doctor.mp3 (media/title-bg.mp3), looping while this slide is up; if the browser blocks autoplay it starts on the first click or key press. One sentence: cheap sensors left in the forest overnight hear malaria mosquitoes, decide on the chip, and report in the morning where to fumigate.</aside>
+  <aside class="notes">Group: <b>Small Doctor</b>. Background sound: 0:22–0:35 of media/small-doctor.mp3 (media/title-bg.mp3), looping while this slide is up; if the browser blocks autoplay it starts on the first click or key press. One sentence: cheap sensors left in the forest overnight hear malaria mosquitoes, decide on the chip, and report in the morning where to fumigate.</aside>
 </section>
 
 <!-- ═════════════════════════════ 01 MOTIVATION ═════════════════════════════ -->
@@ -371,9 +370,10 @@ body.overview #ov{display:grid;grid-template-columns:repeat(auto-fill,minmax(280
       <path d="M300 60 L300 72 L570 72 L570 60" fill="none" stroke="var(--blood)" stroke-width="5" style="--len:600;--d:1.6s"/>
       <text x="435" y="118" text-anchor="middle" fill="#f2efe6" font-family="Bricolage Grotesque" font-weight="800" font-size="40" class="a fade" style="--d:2.2s">3–6 mm long</text>
     </svg>
+    <button class="hum-btn a" style="--d:2.6s;position:relative;z-index:2" data-hum><span class="dot"></span>play the hum (H)</button>
   </div>
   <div class="credit">deaths per year, 2023: Our World in Data, “The deadliest animals” (Ritchie &amp; Spooner) · body length: Wikipedia, “Mosquito” · video: Pristurus, CC BY-SA 3.0</div>
-  <aside class="notes">Not sharks, not snakes. The mosquito kills more people than any other animal, about 760,000 a year, because of what it carries (Our World in Data, 2023 estimates; more than 80% of those deaths are malaria). We humans come second, around 600,000. Sharks: single digits. And the culprit is 3 to 6 millimetres long.</aside>
+  <aside class="notes">Not sharks, not snakes. The mosquito kills more people than any other animal, about 760,000 a year, because of what it carries (Our World in Data, 2023 estimates; more than 80% of those deaths are malaria). We humans come second, around 600,000. Sharks: single digits. And the culprit is 3 to 6 millimetres long. Press <b>H</b> (or the button) to play a synthesized wingbeat hum: ~480 Hz with its harmonic. That sound is our whole signal.</aside>
 </section>
 
 <section class="slide full" data-name="1 · 597,000 deaths">
@@ -505,33 +505,25 @@ body.overview #ov{display:grid;grid-template-columns:repeat(auto-fill,minmax(280
       <button class="hum-btn a" style="--d:.3s" data-reveal><span class="dot"></span>reveal (R)</button>
     </div>
   </div>
-  <div class="quiz grow">
-    <div class="clip a pop" style="--d:0.20s" data-play="media/sounds/q1.wav" data-ans="1">
-      <div class="spec"><img src="media/sounds/q1.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">A</span><span class="ans"><b>mosquito</b><small>Tanzania field · <i>An. arabiensis</i></small></span></div>
+  <div class="quiz grow" style="grid-template-columns:repeat(2,1fr)">
+    <div class="clip a pop" style="--d:0.20s" data-play="media/sounds/clip199937.wav" data-ans="1">
+      <div class="spec"><img src="media/sounds/clip199937.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">A</span><span class="ans"><b>mosquito</b><small>UK lab · Oxford culture · clip 199937</small></span></div>
     </div>
-    <div class="clip a pop" style="--d:0.32s" data-play="media/sounds/q2.wav" data-ans="0">
-      <div class="spec"><img src="media/sounds/q2.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">B</span><span class="ans"><b>not a mosquito</b><small>Thailand · background</small></span></div>
+    <div class="clip a pop" style="--d:0.32s" data-play="media/sounds/clip222645.wav" data-ans="0">
+      <div class="spec"><img src="media/sounds/clip222645.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">B</span><span class="ans"><b>not a mosquito</b><small>UK lab · Oxford · background · clip 222645</small></span></div>
     </div>
-    <div class="clip a pop" style="--d:0.44s" data-play="media/sounds/q3.wav" data-ans="1">
-      <div class="spec"><img src="media/sounds/q3.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">C</span><span class="ans"><b>mosquito</b><small>UK lab · <i>Culex</i></small></span></div>
+    <div class="clip a pop" style="--d:0.44s" data-play="media/sounds/clip2524.wav" data-ans="1">
+      <div class="spec"><img src="media/sounds/clip2524.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">C</span><span class="ans"><b>mosquito</b><small>UK lab · London culture cages · clip 2524</small></span></div>
     </div>
-    <div class="clip a pop" style="--d:0.56s" data-play="media/sounds/q4.wav" data-ans="0">
-      <div class="spec"><img src="media/sounds/q4.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">D</span><span class="ans"><b>not a mosquito</b><small>Tanzania field · background</small></span></div>
-    </div>
-    <div class="clip a pop" style="--d:0.68s" data-play="media/sounds/q5.wav" data-ans="1">
-      <div class="spec"><img src="media/sounds/q5.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">E</span><span class="ans"><b>mosquito</b><small>Thailand · mosquito in a cup</small></span></div>
-    </div>
-    <div class="clip a pop" style="--d:0.80s" data-play="media/sounds/q6.wav" data-ans="0">
-      <div class="spec"><img src="media/sounds/q6.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">F</span><span class="ans"><b>not a mosquito</b><small>Tanzania · background</small></span></div>
+    <div class="clip a pop" style="--d:0.56s" data-play="media/sounds/clip199900.wav" data-ans="1">
+      <div class="spec"><img src="media/sounds/clip199900.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">D</span><span class="ans"><b>mosquito</b><small>UK lab · Oxford culture · clip 199900</small></span></div>
     </div>
   </div>
-  <aside class="notes">Click a card to play it (click again to stop); the spectrogram uncovers as it plays. Ask the room to vote on each, then press R to reveal. Answers: A mosquito (Tanzania field, An. arabiensis), B NOT (Thailand cup recording, background: look at the harmonic stacks, it looks a lot like a mosquito), C mosquito (Oxford lab, Culex quinquefasciatus, faint lines under loud noise), D NOT (Tanzania field, background), E mosquito (Thailand cup), F NOT (Tanzania cup, background). Every clip is one model input: 1.92 s at 8,000 samples/s = 15,360 int16 numbers, label 1/0. Volumes are normalized so you can hear them: real field recordings are far quieter.</aside>
+  <aside class="notes">Click a card to play it (click again to stop); the spectrogram uncovers as it plays. Ask the room to vote on each, then press R to reveal. All four are real HumBugDB test windows from the UK lab recordings (Test B), and all four fooled our two-layer MFCC model with more than 99% confidence. Answers: A mosquito (Oxford culture, clip 199937; missed). B NOT a mosquito (Oxford background, clip 222645): the MFCC model was 99.3% sure it was a mosquito, the log-mel CNN correctly said no. C mosquito (London culture cages, clip 2524): 97% of its energy is rumble below 100 Hz, so the wingbeat is buried; the log-mel CNN caught it. D mosquito (Oxford culture, clip 199900; missed by the MFCC model, caught by the log-mel CNN). Every clip is one model input: 1.92 s at 8,000 samples/s = 15,360 int16 numbers, label 1/0. Volumes are normalized so you can hear them: the real recordings are much quieter.</aside>
 </section>
 
 <!-- ═════════════════════════════ 03 WHY HARD ═════════════════════════════ -->
@@ -620,43 +612,14 @@ body.overview #ov{display:grid;grid-template-columns:repeat(auto-fill,minmax(280
 
 <section class="slide" data-name="3B · The budget" style="gap:56px;justify-content:center">
   <div class="col" style="gap:10px"><div class="kicker a">part B · the budget (chit card)</div><h3 class="a" style="--d:.1s">Four walls on a <span class="hum">microcontroller</span></h3></div>
-  <div class="col" style="gap:30px">
-    <div class="row a fade" style="--d:.3s;justify-content:flex-end;gap:28px;font-family:var(--mono);font-size:24px;color:var(--mute)"><span><i style="display:inline-block;width:22px;height:16px;border-radius:4px;background:#8b8a98;margin-right:10px"></i>what the course's original model uses</span><span><b style="color:var(--ink)">┃</b> the wall</span></div>
-    <div class="a left" style="--d:0.40s;display:grid;grid-template-columns:400px 1fr 230px;gap:30px;align-items:center">
-      <div style="text-align:right"><div style="font-size:42px;font-weight:800;letter-spacing:-.02em;line-height:1">int8 weights</div><div class="mono mute" style="font-size:24px;margin-top:6px">flash</div></div>
-      <div style="position:relative;height:84px;border-radius:16px;background:#15151f;border:2px solid var(--violet);border-right-width:10px;overflow:hidden">
-        <div class="a gx" style="--d:0.70s;position:absolute;left:0;top:0;bottom:0;width:36.3%;background:var(--violet);opacity:.55"></div>
-        <div class="a fade" style="--d:1.30s;position:absolute;left:calc(36.3% + 18px);top:0;bottom:0;display:flex;align-items:center;font-family:var(--mono);font-size:28px;white-space:nowrap"><b>5.8 KB</b>&nbsp;<span class="mute">· 36% of the wall</span></div>
-      </div>
-      <div style="font-size:62px;font-weight:800;letter-spacing:-.04em;line-height:1;white-space:nowrap">≤ 16 KB</div>
-    </div>
-    <div class="a left" style="--d:0.65s;display:grid;grid-template-columns:400px 1fr 230px;gap:30px;align-items:center">
-      <div style="text-align:right"><div style="font-size:42px;font-weight:800;letter-spacing:-.02em;line-height:1">peak activations</div><div class="mono mute" style="font-size:24px;margin-top:6px">SRAM</div></div>
-      <div style="position:relative;height:84px;border-radius:16px;background:#15151f;border:2px solid var(--night);border-right-width:10px;overflow:hidden">
-        <div class="a gx" style="--d:0.95s;position:absolute;left:0;top:0;bottom:0;width:35.9%;background:var(--night);opacity:.55"></div>
-        <div class="a fade" style="--d:1.55s;position:absolute;left:calc(35.9% + 18px);top:0;bottom:0;display:flex;align-items:center;font-family:var(--mono);font-size:28px;white-space:nowrap"><b>11.5 KB</b>&nbsp;<span class="mute">· 36% of the wall</span></div>
-      </div>
-      <div style="font-size:62px;font-weight:800;letter-spacing:-.04em;line-height:1;white-space:nowrap">≤ 32 KB</div>
-    </div>
-    <div class="a left" style="--d:0.90s;display:grid;grid-template-columns:400px 1fr 230px;gap:30px;align-items:center">
-      <div style="text-align:right"><div style="font-size:42px;font-weight:800;letter-spacing:-.02em;line-height:1">latency</div><div class="mono mute" style="font-size:24px;margin-top:6px">at 50 M MAC/s</div></div>
-      <div style="position:relative;height:84px;border-radius:16px;background:#15151f;border:2px solid var(--mint);border-right-width:10px;overflow:hidden">
-        <div class="a gx" style="--d:1.20s;position:absolute;left:0;top:0;bottom:0;width:31.8%;background:var(--mint);opacity:.55"></div>
-        <div class="a fade" style="--d:1.80s;position:absolute;left:calc(31.8% + 18px);top:0;bottom:0;display:flex;align-items:center;font-family:var(--mono);font-size:28px;white-space:nowrap"><b>31.8 ms</b>&nbsp;<span class="mute">· 32% of the wall</span></div>
-      </div>
-      <div style="font-size:62px;font-weight:800;letter-spacing:-.04em;line-height:1;white-space:nowrap">≤ 100 ms</div>
-    </div>
-    <div class="a left" style="--d:1.15s;display:grid;grid-template-columns:400px 1fr 230px;gap:30px;align-items:center">
-      <div style="text-align:right"><div style="font-size:42px;font-weight:800;letter-spacing:-.02em;line-height:1">energy</div><div class="mono mute" style="font-size:24px;margin-top:6px">per 1.92 s window</div></div>
-      <div style="position:relative;height:84px;border-radius:16px;background:#15151f;border:2px solid var(--blood);border-right-width:10px;overflow:hidden">
-        <div class="a gx" style="--d:1.45s;position:absolute;left:0;top:0;bottom:0;width:34.0%;background:var(--blood);opacity:.55"></div>
-        <div class="a fade" style="--d:2.05s;position:absolute;left:calc(34.0% + 18px);top:0;bottom:0;display:flex;align-items:center;font-family:var(--mono);font-size:28px;white-space:nowrap"><b>1.36 µJ</b>&nbsp;<span class="mute">· 34% of the wall</span></div>
-      </div>
-      <div style="font-size:62px;font-weight:800;letter-spacing:-.04em;line-height:1;white-space:nowrap">≤ 4 µJ</div>
-    </div>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px">
+    <div class="a pop" style="--d:0.25s;background:var(--panel);border:1.5px solid var(--line);border-top:10px solid var(--violet);border-radius:28px;padding:44px 34px;display:flex;flex-direction:column;gap:18px"><div class="mono mute" style="font-size:30px">≤</div><div style="font-size:110px;font-weight:800;letter-spacing:-.05em;line-height:.9;white-space:nowrap">16 KB</div><div style="font-size:40px;font-weight:800;letter-spacing:-.02em;margin-top:10px;color:var(--violet)">int8 weights</div><div class="mono mute" style="font-size:24px">flash</div></div>
+    <div class="a pop" style="--d:0.40s;background:var(--panel);border:1.5px solid var(--line);border-top:10px solid var(--night);border-radius:28px;padding:44px 34px;display:flex;flex-direction:column;gap:18px"><div class="mono mute" style="font-size:30px">≤</div><div style="font-size:110px;font-weight:800;letter-spacing:-.05em;line-height:.9;white-space:nowrap">32 KB</div><div style="font-size:40px;font-weight:800;letter-spacing:-.02em;margin-top:10px;color:var(--night)">peak activations</div><div class="mono mute" style="font-size:24px">SRAM</div></div>
+    <div class="a pop" style="--d:0.55s;background:var(--panel);border:1.5px solid var(--line);border-top:10px solid var(--mint);border-radius:28px;padding:44px 34px;display:flex;flex-direction:column;gap:18px"><div class="mono mute" style="font-size:30px">≤</div><div style="font-size:110px;font-weight:800;letter-spacing:-.05em;line-height:.9;white-space:nowrap">100 ms</div><div style="font-size:40px;font-weight:800;letter-spacing:-.02em;margin-top:10px;color:var(--mint)">latency</div><div class="mono mute" style="font-size:24px">at 50 M MAC/s</div></div>
+    <div class="a pop" style="--d:0.70s;background:var(--panel);border:1.5px solid var(--line);border-top:10px solid var(--blood);border-radius:28px;padding:44px 34px;display:flex;flex-direction:column;gap:18px"><div class="mono mute" style="font-size:30px">≤</div><div style="font-size:110px;font-weight:800;letter-spacing:-.05em;line-height:.9;white-space:nowrap">4 µJ</div><div style="font-size:40px;font-weight:800;letter-spacing:-.02em;margin-top:10px;color:var(--blood)">energy</div><div class="mono mute" style="font-size:24px">per 1.92 s window</div></div>
   </div>
   <div class="row a" style="--d:1.4s;gap:16px;justify-content:center;flex-wrap:wrap"><span class="chip">target: <b>Cortex-M4/M7-class</b> · emulated</span><span class="chip">feature extraction <b>counts</b></span><span class="chip">≈ <b>5 M MACs</b> max</span><span class="chip">scored in <b>int8</b></span></div>
-  <aside class="notes">The chit card: int8 weights ≤ 16 KB (flash), peak activations ≤ 32 KB (SRAM), ≤ 100 ms per window at an assumed 50 M MAC/s (≈ 5 M MACs total, INCLUDING the log-mel feature extraction), and ≤ 4 µJ per window. Target class: a Cortex-M4/M7-class microcontroller (emulated: counted, not measured). Accuracy must be reported in int8. Each bar is one wall; the filled part is what the course's original baseline already uses: 5,954 B of weights (36%), 11,776 B of peak activations (36%), 31.8 ms (32%) and 1.358 µJ (34%). So the baseline fits with room to spare: the problem is not fitting, it is that it only hears 25% of mosquitoes. Later we tighten energy to our own 1 µJ wall.</aside>
+  <aside class="notes">The chit card: int8 weights ≤ 16 KB (flash), peak activations ≤ 32 KB (SRAM), ≤ 100 ms per window at an assumed 50 M MAC/s (≈ 5 M MACs total, INCLUDING the log-mel feature extraction), and ≤ 4 µJ per window. Target class: a Cortex-M4/M7-class microcontroller (emulated: counted, not measured). Accuracy must be reported in int8.</aside>
 </section>
 
 <!-- ═════════════════════════════ 04 MODELS ═════════════════════════════ -->

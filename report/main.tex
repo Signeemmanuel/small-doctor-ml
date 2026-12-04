@@ -1,0 +1,247 @@
+%%%%%%%% Small Doctor: ICML 2026 style report %%%%%%%%
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% preprint: shows author names and a "Preprint" footer instead of the anonymous submission notice
+\usepackage[preprint]{icml2026}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\newcommand{\uJ}{\,$\mu$J}
+\newcommand{\ms}{\,ms}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\round}{round}
+
+% corresponding author without an e-mail (use \icmlcorrespondingauthor{Name}{email} to add one)
+\makeatletter\gdef\icmlcorrespondingauthor@text{Salim}\makeatother
+
+\icmltitlerunning{Small Doctor: Listening for Malaria Mosquitoes on a Microjoule Budget}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Small Doctor: Listening for Malaria Mosquitoes\\on a Microjoule Budget}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Chebia}{aims}
+    \icmlauthor{Emmanuel Signe Josue}{aims}
+    \icmlauthor{Fanelp58}{aims}
+    \icmlauthor{Kayode}{aims}
+    \icmlauthor{Salim}{aims}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{aims}{African Institute for Mathematical Sciences (AIMS), Edge ML for Science capstone}
+
+
+  \icmlkeywords{TinyML, bioacoustics, malaria, quantization, pruning, knowledge distillation}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Malaria killed an estimated 597{,}000 people in 2023, 95\% of them in the WHO African Region. A sensor that hears wingbeats overnight could tell a control team where to spray. We build that detector for a microcontroller (1.92\,s of 8\,kHz audio in, ``mosquito or not'' out) under 16\,KiB of INT8 weights, 32\,KiB of activations, 100\,ms, and an energy budget we tighten from 4\uJ{} to 1\uJ{} per decision. (i) The course baseline scores 85.4\% recall on validation but 25.0\% on unseen sites, because the training ``mosquito'' is mostly recording-rig rumble below 100\,Hz; starting the filterbank at 150\,Hz roughly triples test recall. (ii) Energy is dominated by weight reads, so removing whole channels and storing fewer bits pays off, while unstructured sparsity and sub-8-bit classifiers barely help once the audio front end dominates. (iii) Distillation and quantization-aware training recover recall at zero inference cost. Across 77 evaluations, the energy--recall frontier ends at a pruned INT8-QAT DenseNet: 78.7\% recall at 1\% false alarms for 0.458\uJ{} and 1{,}360 weight bytes.
+\end{abstract}
+
+%=====================================================================
+\section{Motivation and task}
+\label{sec:intro}
+
+Of the 263 million malaria cases and 597{,}000 deaths estimated for 2023, about 95\% occurred in the WHO African Region and roughly three quarters of those were children under five \citep{who2024malaria}. A flying mosquito emits a wingbeat tone of a few hundred hertz. Our deployment idea is a sensor strapped to a tree, listening from dusk to dawn, deciding on the device every 1.92\,s, and sending only a count in the morning. There is no mains power in a forest and raw audio will not fit through a weak rural link, so the classifier must run on a coin-cell microcontroller.
+
+\textbf{Data.} We use HumBugDB \citep{kiskin2021humbugdb}, cut into 1.92\,s windows at 8\,kHz ($15{,}360$ samples, binary label). The split has 45{,}258 training, 8{,}053 validation and 5{,}461 test windows. Validation shares recording environments with training; the test set does not: Test~A is 3{,}765 field windows from Tanzania and Test~B is 1{,}696 lab-culture windows from Oxford and London.
+
+\textbf{Metric.} The test set is 42\% mosquito, but a real night is about 1--2\%. A night holds $N = 12\cdot3600/1.92 = 22{,}500$ decisions; at 1.5\% prevalence that is $\approx 338$ mosquito windows, and a 1\% false-alarm rate already produces $\approx 222$ spurious detections. Accuracy is therefore meaningless. Following the course benchmark, we fix the false-alarm rate and report recall at that operating point. With classifier score $s(x)$, the threshold is the 99th percentile of background scores,
+\begin{equation}
+\begin{aligned}
+\tau &= Q_{0.99}\big(\{s(x_i): y_i = 0\}\big),\\
+\mathrm{Recall@1\%} &= \Pr\big[s(x) > \tau \mid y = 1\big],
+\end{aligned}
+\label{eq:metric}
+\end{equation}
+computed on the split being evaluated (``nominal''). Because a deployed sensor must fix $\tau$ in advance, we also report a \emph{transferred} threshold taken from validation and applied unchanged to test, with its realised false-alarm rate. PR-AUC is the secondary metric.
+
+\textbf{Hardware budget.} The target is an emulated Cortex-M4/M7-class microcontroller: INT8 weights $\le 16$\,KiB (flash), peak activations $\le 32$\,KiB (SRAM), latency $t = N_{\text{MAC}}/R \le 100$\,ms at an assumed $R = 50$\,M\,MAC/s, and energy $\le 4$\uJ{} per window, \emph{including} the audio front end. Energy is counted with the course's model built on 45\,nm figures \citep{horowitz2014energy}:
+\begin{equation}
+E = N_{\text{MAC}}\,(e_{\times}+e_{+}) + B_w\, e_{\text{flash}} + B_a\, e_{\text{SRAM}},
+\label{eq:energy}
+\end{equation}
+with $e_{\times}{=}0.2$\,pJ and $e_{+}{=}0.03$\,pJ per INT8 operation, $e_{\text{flash}}{=}160$\,pJ per weight byte (read once per inference) and $e_{\text{SRAM}}{=}1.25$\,pJ per activation byte, where $B_a$ sums every layer's input and output bytes. Because one flash byte costs as much as ${\approx}700$ multiply--adds, \cref{eq:energy} makes \emph{weights} the dominant cost for most models. We then set our own stricter goal of \textbf{1\uJ{}}, four times below the card.
+
+%=====================================================================
+\section{Why it is hard: the rig, not the mosquito}
+\label{sec:data}
+
+The course baseline computes a 128-band log-mel spectrogram (2{,}048-point FFT, hop 512, 30 frames, 0\,Hz upwards), clips it to an 80\,dB range and standardises each window; three stride-2 $3{\times}3$ convolutions (8, 16, 32 channels), global average pooling and a linear layer follow. It fits every budget line (5{,}954 weight bytes, 1.59\,M MACs of which 0.93\,M are the front end, 1.358\uJ) and reaches 85.4\% validation recall, but only \textbf{25.0\%} on the unseen test sites (24.3\% after INT8).
+
+Listening explains why (\cref{fig:spectra}). In training, 83\% of mosquito windows have their spectral peak below 30\,Hz and the median mosquito window holds 98\% of its energy below 100\,Hz: cup recordings capture handling and rig vibration, not the wingbeat. In the field, under 1\% of the energy is below 100\,Hz and 60\% of mosquito windows peak in the 300--1000\,Hz wingbeat band. A model that learns ``low rumble $\Rightarrow$ mosquito'' therefore looks excellent on validation and fails under distribution shift.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig_spectra.pdf}
+  \vskip -0.08in
+  \caption{The same label, two different sounds. (a) A training ``mosquito'' from a cup recording is almost entirely rig rumble. (b) A field mosquito is a wingbeat tone near 550\,Hz plus its harmonic. Our front ends start at 150\,Hz (dashed).}
+  \label{fig:spectra}
+  \vskip -0.15in
+\end{figure}
+
+\textbf{Front end.} With $|X(k,t)|^2$ the short-time power spectrum and $H_m$ triangular mel filters, our features are
+\begin{equation}
+L(m,t) = \log\!\Big(\epsilon + \sum\nolimits_k H_m(k)\,|X(k,t)|^2\Big),
+\label{eq:logmel}
+\end{equation}
+for $m = 1,\dots,M$, followed by an 80\,dB clip and per-window standardisation. We restrict the filterbank to start at 150--180\,Hz ($M{=}40$, 1{,}024-point FFT, i.e.\ 7.8\,Hz bins), which removes the rumble and halves the front-end cost (0.43\,M vs.\ 0.93\,M MACs). The DS-CNN and DenseNet use 48 bands over 160--3{,}200\,Hz. Training adds background-noise mixing at $-3$ to $+15$\,dB SNR, circular time shifts, small mel shifts and SpecAugment masks \citep{park2019specaugment}. The same CNN on this front end rises from 25.0\% to 61.7--72.1\% test recall.
+
+\textbf{Cepstral features.} We also test MFCCs \citep{davis1980mfcc}, $c_n(t) = \sum_{m} L(m,t)\cos\!\big(\tfrac{\pi n}{M}(m-\tfrac12)\big)$ with $n<20$, and a 20-dimensional summary of their \emph{flux},
+\begin{equation}
+\phi_n = \frac{1}{T-1}\sum_{t=2}^{T}\big|c_n(t)-c_n(t-1)\big|,
+\label{eq:flux}
+\end{equation}
+which feeds logistic regression and small MLPs.
+
+%=====================================================================
+\section{Architectures}
+\label{sec:models}
+
+\textbf{DS-CNN} \citep{howard2017mobilenets,zhang2017hello} replaces a $k{\times}k$ convolution from $C_{\text{in}}$ to $C_{\text{out}}$ channels by a depthwise and a pointwise one, cutting weights from $k^2C_{\text{in}}C_{\text{out}}$ to $k^2C_{\text{in}} + C_{\text{in}}C_{\text{out}}$ ($9{,}216 \to 1{,}312$ for $3{\times}3$, $32\to32$). We use a strided $5{\times}3$ stem, three depthwise--pointwise pairs (wide 12/20/28/32 or compact 8/12/16/24 channels) and temporal max pooling. \textbf{Small DenseNet} \citep{huang2017densenet} concatenates all earlier maps, $h_\ell = f_\ell([h_0,\dots,h_{\ell-1}])$, with growth rate 4 in two blocks of 3 and 2 layers. \textbf{MobileNetV2} \citep{sandler2018mobilenetv2} uses inverted residuals (expand $1{\times}1$, depthwise $3{\times}3$, linear project). \textbf{BC-ResNet-1.25} \citep{kim2021bcresnet} applies a frequency-wise depthwise convolution with SubSpectral normalisation, averages over frequency, runs a dilated temporal convolution and broadcasts the result back as a residual. \textbf{TC-ResNet8} \citep{choi2019tcresnet} treats the 40 mel bands as channels and convolves only in time (kernel 9). \Cref{tab:models} summarises all of them.
+
+\begin{table*}[t]
+\caption{Every model family. Costs are per 1.92\,s window, include the audio front end, and assume INT8 deployment; latency at 50\,M\,MAC/s. Recall is pooled test recall at the nominal 1\% false-alarm point (\cref{eq:metric}); * marks a three-seed FP32 mean. The last column is the best result each family reaches at $\le 1$\uJ{} with any compression of \cref{sec:compress}; $\dagger$ projected cost, $\ddagger$ single seed.}
+\label{tab:models}
+\vskip 0.05in
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrcl}
+\toprule
+Model & Input & Weights (B) & MACs & Peak act. & ms & $\mu$J & FP32 & INT8 PTQ & Best at $\le 1\,\mu$J \\
+\midrule
+Original baseline & $128{\times}30$ & 5{,}954 & 1.59\,M & 11.5\,KB & 31.8 & 1.358 & 25.0 & 24.3 & 38.4 @ 0.62 (prune + 4-bit)$\dagger$ \\
+Base CNN, 40 b. + noise & $40{\times}30$ & 5{,}954 & 0.63\,M & 3.6\,KB & 12.6 & 1.11 & 61.7 & 61.7 & 59.7 @ 0.36 (half width) \\
+Base CNN, 32 bands & $32{\times}30$ & 5{,}954 & 0.36\,M & 2.9\,KB & 7.2 & 1.05 & 72.1 & 72.2 & --- (QAT: 75.0 @ 1.05) \\
+DS-CNN wide & $48{\times}30$ & 2{,}954 & 0.75\,M & 6.3\,KB & 15.0 & 0.696 & 72.7 & 72.0 & 72.7 @ 0.696 (fine-tuned) \\
+DS-CNN compact & $48{\times}30$ & 1{,}478 & 0.59\,M & 4.2\,KB & 11.8 & 0.406 & 67.4 & 67.3 & \textbf{70.8 @ 0.406 (distilled)} \\
+Small DenseNet & $48{\times}30$ & 2{,}746 & 1.04\,M & 14.1\,KB & 20.8 & 0.777 & 73.0* & 73.2 & \textbf{78.7 @ 0.458 (pruned + QAT)$\ddagger$} \\
+TC-ResNet8 & $40{\times}30$ & 14{,}586 & 0.33\,M & 1.6\,KB & 6.5 & 2.41 & 72.1 & 71.6 & 63.0 @ 0.69 (50\% channels) \\
+BC-ResNet-1.25 & $40{\times}30$ & 12{,}507 & 1.46\,M & 23.4\,KB & 29.1 & 2.59 & 68.9* & 70.6 & 67.8 @ 0.89 (40\% + 4-bit)$\dagger$ \\
+MobileNetV2 & $40{\times}30$ & 14{,}506 & 0.93\,M & 11.7\,KB & 18.6 & 2.63 & 75.4* & 74.3 & 74.0 @ 0.96 (60\% + 4-bit)$\dagger$ \\
+\midrule
+MFCC flux MLP $20{\to}32{\to}2$ & 20 & 738 & 1.01\,M & 52\,B & 20.2 & 0.351 & 34.8 & 34.6 & 34.6 @ 0.351 \\
+MFCC flux logistic & 20 & 42 & 1.01\,M & 22\,B & 20.2 & 0.239 & 27.3 & 27.5 & 28.7 @ 0.239 (QAT) \\
+MFCC 1D CNN & $20{\times}30$ & 2{,}522 & 1.03\,M & 720\,B & 20.5 & 0.641 & 30.9 & 30.8 & 30.8 @ 0.641 \\
+MFCC 2D CNN & $20{\times}30$ & 5{,}954 & 1.12\,M & 1.8\,KB & 22.4 & 1.217 & 20.2 & 20.1 & --- \\
+\bottomrule
+\end{tabular}}
+\vskip -0.1in
+\end{table*}
+
+Large models reach 70--75\% but cost 2.4--2.6\uJ{}, mostly in weight reads; MFCC models are tiny but capped near 35\% (${\approx}4\%$ on UK lab sites), and their 0.23\uJ{} front end is two thirds of their cost.
+
+%=====================================================================
+\section{Compression}
+\label{sec:compress}
+
+\textbf{INT8 post-training quantization (PTQ).} Weights and activations are mapped to signed 8-bit integers with a per-tensor scale $s$ and zero point $z$ \citep{jacob2018quantization},
+\begin{equation}
+q = \clip\!\big(\round(x/s) + z,\,-128,\,127\big),\quad \hat x = s(q - z),
+\label{eq:quant}
+\end{equation}
+with $s, z$ calibrated on 512 training windows and the graph exported as a static ONNX QDQ/QOperator model. Recall moves by under one point: 25.0$\to$24.3\% (baseline), 72.7$\to$72.0\% (wide DS-CNN), 34.8$\to$34.6\% (MFCC MLP). Swapping FP32 costs into \cref{eq:energy} ($3.7{+}0.9$\,pJ per MAC, 4 bytes per number) gives 11.3, 5.5 and 5.1\uJ{} respectively, so every FP32 model breaks even the card's 4\uJ{} and INT8 is 8--15$\times$ cheaper (\cref{fig:levers}a). INT8 is the starting point for everything below.
+
+\textbf{Pruning.} \emph{Structured} pruning ranks output channels by $\|W_c\|_1$ or $\|W_c\|_2$, removes the lowest, slices dependent layers and fine-tunes; the network becomes physically smaller. \emph{Unstructured} magnitude pruning keeps the shapes and applies a mask $m_i = \mathbb{1}[|w_i| \ge \theta]$ \citep{han2016deep,li2017pruning}. On MobileNetV2, structured pruning to 60\% of the parameters cuts MACs from 931k to 695k and energy by 42\% (2.63$\to$1.52\uJ) for $-3.0$ points (74.3$\to$71.3\%). Zeroing 75\% of weights saves a similar 40\% (assuming indexed sparse storage) but costs $-6.5$ points, and the MACs stay at 931k because execution stays dense (\cref{fig:levers}b). Halving DenseNet's growth rate (4$\to$2) saves 41\% (0.777$\to$0.458\uJ) but drops PTQ recall from 73.2\% to 60.5\%.
+
+\textbf{Knowledge distillation (KD).} The compact DS-CNN is 42\% cheaper than the wide one but loses recall (67.3\%). Training it against the wide network's softened outputs \citep{hinton2015distilling},
+\begin{equation}
+\begin{aligned}
+\mathcal{L} = {}&\alpha\,\mathrm{CE}\big(y, \sigma(z_s)\big)\\
+&+ (1-\alpha)\,T^2\,\mathrm{KL}\big(\sigma(z_t/T)\,\big\|\,\sigma(z_s/T)\big),
+\end{aligned}
+\label{eq:kd}
+\end{equation}
+with $\alpha = 0.5$ and $T = 3$, raises it to \textbf{70.8\%\,$\pm$\,0.6} over three seeds at an unchanged 0.406\uJ{}: the teacher costs only training time.
+
+\textbf{Quantization-aware training (QAT).} QAT inserts \cref{eq:quant} in the forward pass and back-propagates with the straight-through estimator \citep{bengio2013ste}, $\partial \hat x/\partial x \approx \mathbb{1}[q_{\min} \le x/s + z \le q_{\max}]$, so the weights learn to sit on the integer grid. With matched schedules it adds nothing on the wide DS-CNN (72.7\% PTQ vs.\ 72.5\% QAT, three seeds), but three extra QAT epochs (Adam, lr $3{\times}10^{-4}$, cosine) lift the pruned DenseNet from 72.6\% (same-start PTQ) to \textbf{78.7\%} at 0.458\uJ{} (one seed; part of the gain is extra training).
+
+\textbf{Below 8 bits.} Packing 4-bit weights (first and last layers at 8 bits) into the pruned MobileNetV2 cuts weight storage from 8{,}097 to 4{,}607 bytes and projected energy by a further 37\% (1.52$\to$0.96\uJ) while recall returns to 74.0\% (\cref{fig:levers}b). On the MFCC MLP, Brevitas \citep{brevitas} 6-bit QAT saves 9\% (33.3\% recall), but 4 bits in the first layer collapse recall to ${\approx}11\%$. HGQ2 \citep{sun2024hgq} learns per-weight bit widths by minimising $\mathcal{L} + \beta\,\mathrm{EBOPs}$; at $\beta = 3{\times}10^{-6}$ it cuts classifier bit-operations by 38\% (45{,}056$\to$28{,}038) yet saves only 3\% energy, because the unchanged front end sets a 0.232\uJ{} floor (\cref{fig:levers}c).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_levers.pdf}
+  \vskip -0.1in
+  \caption{What each lever buys. (a) INT8 vs.\ FP32 estimate (\cref{eq:energy}). (b) MobileNetV2: structured pruning beats 75\% sparsity ($\times$); packed 4-bit weights (dashed, projected) recover recall. (c) MFCC MLP: the front end (shaded) dominates, so fewer bits save little.}
+  \label{fig:levers}
+  \vskip -0.1in
+\end{figure*}
+
+%=====================================================================
+\section{Results: two cuts and a frontier}
+\label{sec:results}
+
+We collect 77 INT8-or-lower evaluations that already satisfy the counted weight, activation and latency limits. All 77 pass the card's 4\uJ{} (the most expensive is 2.63\uJ). At our 1\uJ{} goal, 51 remain; the casualties include the 32-band Base CNN with INT8 QAT, the second-best recall overall (75.0\%) at 1.05\uJ. A configuration is \emph{Pareto-optimal} if no other point has $E' \le E$ and $R' \ge R$ with one inequality strict. Seven points form the frontier (\cref{fig:pareto}), from a quarter-width Base CNN (22.4\% at 0.170\uJ) to the pruned DenseNet with INT8 QAT (78.7\% at 0.458\uJ); it is identical at both ceilings because every point above 1\uJ{} is dominated by a cheaper one. The steep middle matters most: $+0.046$\uJ{} buys $+11.1$ points and another $+0.052$\uJ{} buys $+7.9$.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_pareto.pdf}
+  \vskip -0.1in
+  \caption{All 77 INT8-or-lower evaluations. The green staircase is the energy--recall Pareto frontier; points right of our 1\uJ{} line fall out at the second cut. The ringed point is the course baseline (1.358\uJ, 24.3\%).}
+  \label{fig:pareto}
+  \vskip -0.1in
+\end{figure*}
+
+\begin{table}[t]
+\caption{Finalists under 1\uJ. Nominal: threshold from the test split's own backgrounds. Transferred: validation threshold applied to test, with the realised false-alarm (FA) rate.}
+\label{tab:final}
+\vskip 0.05in
+\centering
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lcc}
+\toprule
+ & Pruned DenseNet & Compact DS-CNN \\
+ & INT8 QAT & distilled INT8 \\
+\midrule
+Seeds & 1 & 3 \\
+Nominal recall (pooled) & \textbf{78.7\%} & 70.8\% \\
+\quad Tanzania / UK & 86.7 / 55.9\% & 83.9 / 32.5\% \\
+Transferred recall @ FA & 51.2\% @ 0.10\% & 50.3\% @ 0.14\% \\
+Energy / window & 0.458\uJ & \textbf{0.406}\uJ \\
+Weights / peak act. & 1{,}360\,B / 9.8\,KB & 1{,}478\,B / 4.2\,KB \\
+Latency (50\,MMAC/s) & 14.4\ms & 11.8\ms \\
+\bottomrule
+\end{tabular}
+\vskip -0.15in
+\end{table}
+
+\textbf{Finalists} (\cref{tab:final}). The pruned DenseNet leads on the nominal benchmark and is the only model above 50\% on the UK lab sites. The distilled compact DS-CNN is cheaper and backed by three seeds. With a transferred threshold both fall to ${\approx}51\%$ recall at well under 1\% false alarms; the best transferred result under 1\uJ{} is 57.6\% at 0.13\% FA (compact DS-CNN, QAT, one seed).
+
+%=====================================================================
+\section{Discussion and implications}
+\label{sec:discussion}
+
+\textbf{What moved the needle.} In order: the \emph{data} (removing rig rumble: 25\%$\to$62--72\%), weight-thrifty \emph{architectures}, \emph{structured} pruning with packed low-bit weights, then \emph{distillation and QAT}, which are free at inference.
+
+\textbf{In the field.} Against the INT8 course baseline, the pruned DenseNet hears $3.2\times$ more mosquitoes (${\approx}266$ instead of ${\approx}82$ of the 338 in a typical night) for $3\times$ less energy per decision (1.358$\to$0.458\uJ) and a $4.4\times$ smaller model. A year of nightly listening costs $365 \cdot 22{,}500 \cdot 0.458\,\mu\mathrm{J} \approx 3.8$\,J of computation, about 0.15\% of a 2.4\,kJ CR2032 coin cell (the baseline needs 0.46\%, an FP32 baseline ${\approx}3.8\%$).
+
+\textbf{Limitations.} Energy is counted with \cref{eq:energy}, not measured; low-bit costs are projections; microphone, ADC and sleep power are excluded. The headline result is one seed, partly helped by extra training, and transferred thresholds cut recall to ${\approx}50\%$: site calibration and on-device measurement come next.
+
+\textbf{Conclusion.} Without the rig rumble, a 1.4\,KB INT8 DenseNet hears four in five mosquitoes for under half a microjoule.
+
+{\scriptsize\setlength{\bibsep}{0pt plus 0.3pt}
+\bibliography{references}}
+\bibliographystyle{icml2026}
+
+\end{document}
