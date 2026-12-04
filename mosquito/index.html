@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Small Doctor — Listening for Malaria Mosquitoes on a Microcontroller</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<!--
+  ╔══════════════════════════════════════════════════════════════════════╗
+  ║  SMALL DOCTOR · Edge ML capstone deck · HOW TO ADD / EDIT SLIDES     ║
+  ║                                                                      ║
+  ║  Every slide is one <section class="slide ..." data-name="...">.     ║
+  ║  Copy one, paste it where you want it. Order in file = order shown.  ║
+  ║                                                                      ║
+  ║  BUILD-IN ANIMATION  add class "a" to any element. Variants:         ║
+  ║     a          rise up          a pop     scale in                   ║
+  ║     a fade     fade only        a gx      grow left→right (bars)     ║
+  ║     a gy       grow bottom→up   a left    slide in from left         ║
+  ║     a blur     blur in                                               ║
+  ║   delay with style="--d:.6s"                                         ║
+  ║                                                                      ║
+  ║  COUNT-UP  <span class="count" data-to="597000"></span>              ║
+  ║            optional data-dec="2" data-pre="" data-suf=" µJ"          ║
+  ║                                                                      ║
+  ║  MEDIA SLOTS  <figure class="media" data-id="unique" ...>            ║
+  ║     data-src  media/file.jpg | .mp4 | .webm (videos autoplay muted)  ║
+  ║     data-label  text shown in an empty slot                          ║
+  ║     class "contain" to letterbox instead of crop                     ║
+  ║   or just drag an image / video onto any slot while presenting       ║
+  ║   (remembered in this browser; hover + ✕ to clear).                  ║
+  ║                                                                      ║
+  ║  KEYS  ← → Space: move · O overview · N notes · F fullscreen         ║
+  ║        H play / stop the synthesized mosquito hum                    ║
+  ║                                                                      ║
+  ║  Speaker notes: <aside class="notes">…</aside> inside a slide.       ║
+  ║  Results: final-context/HUMBUG_PRESENTATION.md (77 evaluations).    ║
+  ╚══════════════════════════════════════════════════════════════════════╝
+-->
+<style>
+:root{
+  --bg:#06060b; --ink:#f2efe6; --mute:#8b8a98; --line:#262633; --panel:#0f0f17;
+  --blood:#ff4a3d; --hum:#ffcf4a; --mint:#5ef2b0; --night:#6a74ff; --violet:#b07cff;
+  --display:"Bricolage Grotesque", system-ui, sans-serif;
+  --serif:"Instrument Serif", Georgia, serif;
+  --mono:"JetBrains Mono", ui-monospace, monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:var(--ink);overflow:hidden;font-family:var(--display)}
+#viewport{position:fixed;inset:0;overflow:hidden}
+#stage{width:1920px;height:1080px;position:absolute;left:50%;top:50%;transform-origin:center center;background:radial-gradient(ellipse at 70% 0%,#11112a 0%,var(--bg) 55%);overflow:hidden}
+#ambient{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:none;opacity:.55}
+
+/* ---------- slides ---------- */
+.slide{position:absolute;inset:0;padding:96px 120px;display:none;flex-direction:column}
+.slide.active{display:flex;animation:slidein .6s cubic-bezier(.2,.7,.2,1)}
+@keyframes slidein{from{opacity:0}to{opacity:1}}
+.notes{display:none}
+
+.kicker{font-family:var(--mono);font-size:30px;letter-spacing:.18em;text-transform:uppercase;color:var(--hum)}
+h1,h2,h3{font-weight:800;letter-spacing:-.035em;line-height:.92}
+h1{font-size:200px}
+h2{font-size:112px}
+h3{font-size:74px}
+.sub{font-size:48px;color:var(--mute);font-weight:400;letter-spacing:-.01em}
+.it{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em}
+.cite{font-family:var(--mono);font-size:24px;color:var(--mute);letter-spacing:.04em}
+.mono{font-family:var(--mono)}
+.blood{color:var(--blood)} .hum{color:var(--hum)} .mint{color:var(--mint)} .night{color:var(--night)} .violet{color:var(--violet)} .mute{color:var(--mute)}
+.chips{display:flex;gap:16px;flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:30px;padding:13px 26px;border:1.5px solid var(--line);border-radius:999px;color:var(--ink);background:rgba(10,10,16,.65);backdrop-filter:blur(6px);white-space:nowrap}
+.chip b{color:var(--hum);font-weight:600}
+.chip.ok{border-color:rgba(94,242,176,.5)} .chip.ok b{color:var(--mint)}
+.chip.bad{border-color:rgba(255,74,61,.5)} .chip.bad b{color:var(--blood)}
+.center{justify-content:center;align-items:center;text-align:center}
+.row{display:flex;gap:40px;align-items:center}
+.col{display:flex;flex-direction:column;gap:24px}
+.grow{flex:1;min-height:0;min-width:0}
+.abs{position:absolute}
+.big{font-size:260px;font-weight:800;letter-spacing:-.06em;line-height:.85}
+.huge{font-size:400px;font-weight:800;letter-spacing:-.07em;line-height:.8}
+.label{font-family:var(--mono);font-size:26px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.tag{display:inline-block;font-family:var(--mono);font-size:22px;letter-spacing:.12em;text-transform:uppercase;padding:6px 14px;border-radius:999px;background:rgba(255,207,74,.12);color:var(--hum)}
+.paper{background:#fff;border-radius:26px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.paper img{display:block;width:100%;height:auto}
+
+/* ---------- build-in animations ---------- */
+.a{opacity:0}
+.slide.active .a{animation:rise .9s cubic-bezier(.2,.8,.2,1) var(--d,0s) both}
+.slide.active .a.fade{animation-name:fade}
+.slide.active .a.pop{animation-name:pop;animation-timing-function:cubic-bezier(.3,1.6,.5,1)}
+.slide.active .a.gx{animation-name:gx;transform-origin:left center;animation-duration:1.3s}
+.slide.active .a.gy{animation-name:gy;transform-origin:center bottom;animation-duration:1.2s}
+.slide.active .a.left{animation-name:left}
+.slide.active .a.blur{animation-name:blurin;animation-duration:1.4s}
+@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@keyframes gx{from{opacity:1;transform:scaleX(0)}to{opacity:1;transform:none}}
+@keyframes gy{from{opacity:1;transform:scaleY(0)}to{opacity:1;transform:none}}
+@keyframes left{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}
+@keyframes blurin{from{opacity:0;filter:blur(30px);transform:scale(1.1)}to{opacity:1;filter:none;transform:none}}
+.draw path,.draw line,.draw polyline{stroke-dasharray:var(--len,3000);stroke-dashoffset:var(--len,3000)}
+.slide.active .draw path,.slide.active .draw line,.slide.active .draw polyline{animation:draw 2.4s cubic-bezier(.4,0,.2,1) var(--d,0s) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pulse{animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.float{animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-16px)}}
+.kenburns{animation:kb 22s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.16) translate(-2%,1%)}}
+
+/* ---------- title ---------- */
+.slide.title{justify-content:flex-end;gap:30px}
+.slide.title h1{font-size:250px;line-height:.82}
+.flyzone{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.mozzie{position:absolute;left:0;top:0;width:120px;height:72px;will-change:transform;filter:drop-shadow(0 0 12px rgba(255,207,74,.35))}
+.mozzie .wing{transform-origin:46px 30px;animation:flap .035s linear infinite alternate}
+@keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.55)}}
+.hum-btn{pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;gap:14px;font-family:var(--mono);font-size:28px;padding:15px 28px;border-radius:999px;border:1.5px solid rgba(255,207,74,.5);background:rgba(255,207,74,.08);color:var(--hum);transition:background .2s}
+.hum-btn:hover{background:rgba(255,207,74,.2)}
+.hum-btn .dot{width:14px;height:14px;border-radius:50%;background:var(--hum)}
+body.humming .hum-btn .dot{animation:pulse .3s infinite}
+.rings{position:absolute;border-radius:50%;border:2px solid var(--hum);opacity:0;animation:ring 3s ease-out infinite}
+@keyframes ring{0%{transform:scale(.2);opacity:.8}100%{transform:scale(1);opacity:0}}
+
+/* ---------- divider ---------- */
+.slide.divider{justify-content:center;gap:28px}
+.slide.divider .num{font-family:var(--mono);font-size:34px;color:var(--hum);letter-spacing:.2em}
+.slide.divider h2{font-size:190px}
+.slide.divider .ghost{position:absolute;right:-40px;bottom:-140px;font-size:760px;font-weight:800;letter-spacing:-.08em;color:transparent;-webkit-text-stroke:2px rgba(255,255,255,.06);line-height:1}
+
+/* ---------- full-bleed ---------- */
+.slide.full{padding:0}
+.slide.full > .media,.slide.full > .bg{position:absolute;inset:0;border-radius:0}
+.bg{overflow:hidden}
+.bg img,.bg video{width:100%;height:100%;object-fit:cover;display:block}
+.shade-b{position:absolute;inset:0;background:linear-gradient(to top,rgba(6,6,11,.97) 0%,rgba(6,6,11,.55) 40%,transparent 75%)}
+.shade-l{position:absolute;inset:0;background:linear-gradient(to right,rgba(6,6,11,.95) 0%,rgba(6,6,11,.6) 40%,transparent 70%)}
+.shade-all{position:absolute;inset:0;background:rgba(6,6,11,.72)}
+.cap{position:absolute;left:120px;right:120px;bottom:90px;display:flex;flex-direction:column;gap:22px}
+.credit{position:absolute;right:30px;bottom:22px;font-family:var(--mono);font-size:18px;line-height:1.45;color:rgba(255,255,255,.62);z-index:3;max-width:1250px;text-align:right}
+
+/* ---------- media slots ---------- */
+.media{position:relative;border-radius:28px;overflow:hidden;background:#11111a;min-height:160px}
+.media > img,.media > video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;display:block}
+.media.contain > img,.media.contain > video{object-fit:contain;background:#000}
+.media .ph{position:absolute;inset:16px;border:2px dashed #34344a;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--mute);text-align:center;padding:26px;cursor:pointer;transition:border-color .2s,color .2s}
+.media .ph:hover,.media.drag .ph{border-color:var(--hum);color:var(--ink)}
+.media .ph svg{width:64px;height:64px;opacity:.7}
+.media .ph .l{font-family:var(--mono);font-size:24px;letter-spacing:.06em}
+.media .ph .h{font-family:var(--mono);font-size:16px;opacity:.6}
+.media.drag::after{content:"Drop to place";position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,207,74,.14);font-family:var(--mono);font-size:32px;color:var(--hum);z-index:5}
+.media .clear{position:absolute;top:14px;right:14px;z-index:6;width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:19px;cursor:pointer;opacity:0;transition:opacity .2s}
+.media:hover .clear{opacity:1}
+
+/* ---------- stat dots ---------- */
+.dots{display:grid;gap:12px}
+.dots i{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:#22222e;transition:background .4s,transform .4s,box-shadow .4s}
+.dots i.on{background:var(--blood);box-shadow:0 0 18px rgba(255,74,61,.55)}
+.dots i.on2{background:var(--hum);box-shadow:0 0 18px rgba(255,207,74,.5)}
+
+/* ---------- bars ---------- */
+.bars{display:flex;flex-direction:column;gap:22px}
+.bar{display:grid;grid-template-columns:420px 1fr 200px;gap:28px;align-items:center}
+.bar .nm{font-size:34px;font-weight:700;letter-spacing:-.02em;text-align:right;line-height:1}
+.bar .nm small{display:block;font-family:var(--mono);font-size:22px;color:var(--mute);font-weight:400;letter-spacing:.06em;margin-top:6px}
+.bar .track{height:46px;border-radius:12px;background:#15151f;position:relative;overflow:hidden}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:12px;background:var(--hum)}
+.bar .v{font-family:var(--mono);font-size:34px;font-weight:600}
+.stack{display:flex;height:100%;border-radius:12px;overflow:hidden}
+.stack > span{display:block;height:100%}
+
+/* ---------- arch slabs ---------- */
+.arch{display:flex;align-items:center;justify-content:center;gap:34px;flex:1;min-height:520px;transform:scale(1.3)}
+.blk{display:flex;flex-direction:column;align-items:center;gap:18px}
+.slabs{position:relative}
+.slabs i{position:absolute;border-radius:6px;border:1.5px solid rgba(255,255,255,.25)}
+.blk .bl{font-family:var(--mono);font-size:22px;color:var(--mute);text-align:center;line-height:1.35}
+.blk .bl b{color:var(--ink);font-size:26px}
+.arrow{font-size:44px;color:#444}
+
+/* ---------- gauges ---------- */
+.gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:40px}
+.gauge{background:var(--panel);border:1.5px solid var(--line);border-radius:32px;padding:40px 30px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center}
+.gauge svg{width:260px;height:260px}
+.gauge .gv{font-size:64px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.gauge .gl{font-family:var(--mono);font-size:26px;color:var(--mute);letter-spacing:.1em;text-transform:uppercase}
+.gauge .ring{transform:rotate(-90deg);transform-origin:50% 50%}
+.slide.active .gauge .arc{animation:arcin 2s cubic-bezier(.3,.8,.2,1) var(--d,0s) both}
+@keyframes arcin{from{stroke-dashoffset:754}}
+
+/* ---------- model cards ---------- */
+.stats{display:flex;gap:26px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1.5px solid var(--line);border-radius:26px;padding:24px 30px;min-width:230px}
+.stat .sv{font-size:64px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.stat .sl{font-family:var(--mono);font-size:22px;color:var(--mute);letter-spacing:.1em;text-transform:uppercase;margin-top:10px}
+.mcard{flex:1;background:var(--panel);border:1.5px solid var(--line);border-radius:36px;padding:48px;display:flex;flex-direction:column;gap:28px;position:relative;overflow:hidden}
+.mcard .glow{position:absolute;width:600px;height:600px;border-radius:50%;filter:blur(120px);opacity:.25;right:-200px;top:-260px}
+
+/* ---------- zoo table ---------- */
+.zoo{width:100%;border-collapse:collapse;font-size:27px}
+.zoo th{font-family:var(--mono);font-size:21px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);text-align:right;padding:0 18px 16px;font-weight:400}
+.zoo th:first-child,.zoo td:first-child{text-align:left}
+.zoo td{padding:7px 16px;text-align:right;border-top:1px solid var(--line);font-family:var(--mono)}
+.zoo td:first-child{font-family:var(--display);font-weight:700;font-size:30px}
+.zoo tr.win td{color:var(--mint)}
+.zoo .pb{display:inline-block;height:12px;border-radius:6px;background:var(--violet);vertical-align:middle;margin-right:12px}
+
+/* ---------- placeholder ---------- */
+.tbd{border:2.5px dashed #3a3a4c;border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--mute);font-family:var(--mono);font-size:26px;text-align:center;padding:30px}
+.tbd b{font-family:var(--display);font-size:48px;color:var(--ink);letter-spacing:-.02em}
+
+/* ---------- chrome ---------- */
+#bar{position:fixed;left:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--blood),var(--hum));transition:width .35s;z-index:20}
+#count{position:fixed;right:22px;bottom:16px;font-family:var(--mono);font-size:13px;color:#555;z-index:20;user-select:none}
+#nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;z-index:20;opacity:0;transition:opacity .25s}
+body:hover #nav{opacity:1}
+#nav button{background:rgba(24,24,32,.85);color:#ddd;border:1px solid #333;border-radius:999px;font-family:var(--mono);font-size:13px;padding:8px 14px;cursor:pointer}
+#nav button:hover{border-color:var(--hum);color:#fff}
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1b1b22;border:1px solid #333;color:#ddd;font-family:var(--mono);font-size:14px;padding:10px 18px;border-radius:999px;z-index:30;opacity:0;transition:opacity .3s;pointer-events:none}
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;background:rgba(12,12,18,.97);border-top:1px solid #333;padding:22px 32px 40px;font-size:18px;line-height:1.5;color:#cfcfcf;z-index:25;display:none;font-family:system-ui,sans-serif}
+#notes.on{display:block}
+#notes b{color:var(--hum)}
+#ov{display:none;position:fixed;inset:0;overflow:auto;padding:40px;background:#050508;z-index:15}
+body.overview #ov{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;align-content:start}
+#ov .th{aspect-ratio:16/9;border:1px solid #2a2a33;border-radius:12px;padding:18px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;background:#0d0d14}
+#ov .th:hover,#ov .th.cur{border-color:var(--hum)}
+#ov .th .i{font-family:var(--mono);font-size:12px;color:var(--hum)}
+#ov .th .tt{font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.05}
+/* sound buttons, quiz, bridge */
+.hum-btn.snd{--c:var(--hum);color:var(--c);border-color:color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 9%,transparent)}
+.hum-btn.snd .dot{background:var(--c)}
+.hum-btn.snd.playing .dot,.clip.playing .head{animation:pulse .3s infinite}
+.quiz{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:28px}
+.clip{position:relative;background:#101018;border:2px solid #23232f;border-radius:26px;padding:18px 18px 16px;cursor:pointer;display:flex;flex-direction:column;transition:border-color .4s,box-shadow .4s}
+.clip:hover{border-color:#3a3a4c}
+.clip .spec{position:relative;flex:1;min-height:0;border-radius:16px;overflow:hidden;background:#0b0b12}
+.clip .spec img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
+.clip .mask{position:absolute;top:0;bottom:0;right:0;left:calc(var(--p,0)*100%);background:#15151f;display:grid;place-items:center;overflow:hidden}
+.clip .mask span{font-size:64px;color:#3e3e52;white-space:nowrap}
+.clip.seen .mask span,.clip.playing .mask span{opacity:0}
+.clip .head{position:absolute;top:0;bottom:0;width:4px;left:calc(var(--p,0)*100%);background:var(--hum);box-shadow:0 0 16px var(--hum);opacity:0}
+.clip.playing .head{opacity:1}
+.clip.playing{border-color:var(--hum);box-shadow:0 0 40px rgba(255,207,74,.25)}
+.clip .cl{font-family:var(--display);font-weight:800;font-size:54px;line-height:1}
+.clip .ans{display:flex;flex-direction:column;align-items:flex-end;opacity:0;transform:translateY(8px);transition:all .5s}
+.clip .ans b{font-size:32px;font-weight:800}
+.clip .ans small{font-family:var(--mono);font-size:21px;color:var(--mute)}
+.revealed .clip .ans{opacity:1;transform:none}
+.revealed .clip[data-ans="1"]{border-color:var(--blood)} .revealed .clip[data-ans="1"] .ans b{color:var(--blood)}
+.revealed .clip[data-ans="0"]{border-color:var(--night)} .revealed .clip[data-ans="0"] .ans b{color:var(--night)}
+.revealed .clip .mask{left:100%;transition:left .8s}
+.hard{display:grid;grid-template-columns:repeat(4,1fr);gap:30px}
+.ht{position:relative;background:#101018;border:1.5px solid #23232f;border-radius:28px;padding:40px 34px;display:flex;flex-direction:column;gap:16px;min-height:470px}
+.ht .hi{font-family:var(--display);font-weight:800;font-size:110px;letter-spacing:-.04em;line-height:1}
+.ht b{font-size:54px;font-weight:800;letter-spacing:-.02em}
+.ht span{font-size:33px;color:var(--mute);line-height:1.3}
+.ht em{position:absolute;right:26px;top:26px;font-style:normal;font-family:var(--mono);font-size:22px;color:var(--hum);border:1px solid rgba(255,207,74,.4);border-radius:999px;padding:6px 14px}
+.zoo td.pk{color:var(--night)}
+
+/* ---------- final pass ---------- */
+.drow{display:grid;grid-template-columns:240px 1fr 220px;gap:24px;align-items:center}
+.drow .dn{font-size:38px;font-weight:800;text-align:right;letter-spacing:-.02em}
+.drow .dt{height:46px;border-radius:12px;background:#15151f;overflow:hidden}
+.drow .dt i{display:block;height:100%;border-radius:12px;min-width:8px}
+.drow b{font-family:var(--mono);font-size:38px;font-weight:600}
+.mozcirc{position:relative;width:560px;height:560px;border-radius:50%;overflow:hidden;border:4px solid rgba(255,74,61,.65);box-shadow:0 0 90px rgba(255,74,61,.3)}
+.mozcirc video,.mozcirc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:44% 50%}
+#forestsvg .tree{transform-box:fill-box;transform-origin:50% 100%;animation:sway 5s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+.fburst{fill:none;stroke-width:6;transform-box:fill-box;transform-origin:center;animation:fb 1s ease-out forwards}
+@keyframes fb{from{transform:scale(.4);opacity:1}to{transform:scale(3.4);opacity:0}}
+.wall{width:170px;border-radius:10px 10px 0 0;background:repeating-linear-gradient(0deg,transparent 0 46px,rgba(0,0,0,.35) 46px 50px),repeating-linear-gradient(90deg,transparent 0 80px,rgba(0,0,0,.25) 80px 84px);display:flex;align-items:flex-start;justify-content:center;padding-top:20px;font-size:90px;font-weight:800;color:#06060b}
+/* arch: slabs deal out, then a signal wave runs through the network */
+.slabs i{transition:none}
+.slide.active .arch .slabs i{animation:deal .7s cubic-bezier(.2,.8,.2,1) calc(var(--bd) + var(--k)*.05s) both}
+@keyframes deal{from{transform:translate(calc(var(--k)*-8px),calc(var(--k)*8px));opacity:0}to{transform:none;opacity:1}}
+.slide.active .arch .slabs{animation:litup var(--T) ease-in-out calc(var(--w0) + var(--i)*.38s) infinite}
+@keyframes litup{0%,16%,100%{filter:none}6%{filter:brightness(1.9) drop-shadow(0 0 22px rgba(255,207,74,.75))}}
+.slide.active .arch .arrow{animation:arrowp var(--T) ease-in-out calc(var(--w0) + var(--i)*.38s - .2s) infinite}
+@keyframes arrowp{0%,16%,100%{color:#444;transform:none}6%{color:#ffcf4a;transform:translateX(8px)}}
+/* dense block */
+.dense{position:relative;width:1700px;height:540px;margin:0 auto}
+.dstk{position:absolute;top:150px;height:300px;width:220px;display:flex;justify-content:center;gap:4px}
+.dstk i{display:block;width:13px;height:300px;border-radius:4px;transition:width .7s,margin .7s,opacity .7s}
+.dense.pruned .dstk i.p{width:0;opacity:0;margin-left:-4px}
+.dense .v2{display:none} .dense.pruned .v2{display:inline} .dense.pruned .v1{display:none}
+.dlab{position:absolute;top:470px;width:220px;text-align:center;font-size:56px;font-weight:800;letter-spacing:-.03em}
+.dplus{position:absolute;top:270px;width:80px;text-align:center;font-family:var(--mono);font-size:34px;color:var(--hum)}
+.dstate{white-space:nowrap;display:inline-block;font-family:var(--mono);font-size:28px;padding:14px 26px;border-radius:999px;border:2px solid var(--hum);color:var(--hum);transition:all .5s}
+.dense.pruned ~ * .dstate,.dstate.pr{border-color:var(--mint);color:var(--mint)}
+/* compression slides */
+.tile{background:var(--panel);border:1.5px solid var(--line);border-radius:26px;padding:22px 26px;display:flex;flex-direction:column;gap:6px}
+.tile .tv{font-size:72px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.tile .tn{font-size:30px;font-weight:700;letter-spacing:-.01em}
+.tile .ts{font-family:var(--mono);font-size:21px;color:var(--mute)}
+.tile.best{border-color:rgba(94,242,176,.6);box-shadow:0 0 50px rgba(94,242,176,.12)}
+.bits{display:flex;gap:6px}
+.bits i{display:block;width:34px;height:60px;border-radius:6px;background:var(--violet);transition:all .6s}
+.bits.cut i.x{width:0;margin-left:-6px;opacity:0}
+.bits.cut i{background:var(--mint)}
+.stat2{display:flex;flex-direction:column;gap:10px}
+.stat2 .row{gap:18px;align-items:baseline}
+.stat2 .k{font-family:var(--mono);font-size:24px;color:var(--mute);width:150px;text-transform:uppercase;letter-spacing:.1em}
+.stat2 .v{font-size:44px;font-weight:800;letter-spacing:-.02em}
+.mbchip{font-family:var(--mono);font-size:24px;padding:10px 18px;border-radius:999px;border:1.5px solid var(--line);color:var(--mute);transition:all .35s}
+.mbchip.on{border-color:var(--hum);color:var(--ink);background:rgba(255,207,74,.12);transform:translateY(-4px)}
+.cutrow{display:grid;grid-template-columns:330px 1fr 130px 130px;gap:22px;align-items:center}
+.cutrow .fn{font-size:32px;font-weight:800;text-align:right;letter-spacing:-.02em}
+.cutrow .dd{display:flex;flex-wrap:wrap;gap:8px}
+.cutrow .dd i{display:block;width:30px;height:30px;border-radius:50%;transition:transform .9s cubic-bezier(.5,0,.8,.4),opacity .9s,box-shadow .4s}
+.cutrow .dd i.out{transform:translateY(110px) scale(.4);opacity:0}
+.cutrow .dd i.star{box-shadow:0 0 0 5px #06060b,0 0 0 9px var(--hum)}
+.cutrow .c4,.cutrow .c1{font-family:var(--mono);font-size:38px;font-weight:600;text-align:right}
+.cuts.phase2 .c1{opacity:1} .cutrow .c1{opacity:0;transition:opacity .6s;color:var(--mint)}
+.pt{transition:opacity .8s}
+.pt.dim{opacity:.13}
+#zootable td{padding:5px 14px} #zootable td:first-child{font-size:28px}
+.zoo tr.grp td{font-family:var(--mono);font-size:20px;font-weight:400;letter-spacing:.16em;text-transform:uppercase;color:var(--hum);padding:14px 16px 6px;border-top:0}
+.bits{gap:5px} .bits i{width:20px;height:56px}
+.bits.cut i.x{margin-left:-5px}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+<canvas id="ambient" width="1920" height="1080"></canvas>
+
+<!-- ═════════════════════════════ TITLE ═════════════════════════════ -->
+<section class="slide title" data-name="Title" data-anim="fly">
+  <div class="flyzone" data-n="5"></div>
+  <div class="abs" style="right:220px;top:230px;width:360px;height:360px">
+    <div class="rings" style="inset:0"></div><div class="rings" style="inset:0;animation-delay:1s"></div><div class="rings" style="inset:0;animation-delay:2s"></div>
+  </div>
+  <div class="kicker a">AIMS · Edge ML for Science · Capstone · Chit 5</div>
+  <h1 class="a" style="--d:.15s">Small<br><span class="blood">Doctor</span></h1>
+  <div class="row a" style="--d:.4s;gap:34px">
+    <div class="sub">Listening for <span class="hum">malaria mosquitoes</span> on a microcontroller</div>
+    <button class="hum-btn" data-hum><span class="dot"></span>play the hum (H)</button>
+  </div>
+  <aside class="notes">Group: <b>Small Doctor</b>. Press <b>H</b> (or the button) to play a synthesized wingbeat hum: ~480 Hz with its harmonic. That sound is our whole signal. One sentence: cheap sensors left in the forest overnight hear malaria mosquitoes, decide on the chip, and report in the morning where to fumigate.</aside>
+</section>
+
+<!-- ═════════════════════════════ 01 MOTIVATION ═════════════════════════════ -->
+<section class="slide divider" data-name="01 · Why" data-anim="fly" style="flex-direction:row;align-items:center;gap:80px;padding:80px 110px">
+  <div class="ghost">01</div>
+  <div class="flyzone" data-n="2"></div>
+  <div class="col" style="gap:24px;flex:1">
+    <div class="num a">01 · MOTIVATION</div>
+    <h2 class="a" style="--d:.15s;font-size:140px">The deadliest<br>animal on <span class="blood">Earth</span></h2>
+    <div class="label a" style="--d:.5s;margin-top:20px">people killed per year · 2023</div>
+    <div class="col" style="gap:16px">
+      <div class="drow a left" style="--d:.7s"><span class="dn blood">mosquitoes</span><div class="dt"><i class="a gx" style="--d:.9s;width:100%;background:var(--blood)"></i></div><b class="count blood" data-to="760000" data-delay="900"></b></div>
+      <div class="drow a left" style="--d:.9s"><span class="dn">humans</span><div class="dt"><i class="a gx" style="--d:1.1s;width:78.9%;background:#8b8a98"></i></div><b class="count" data-to="600000" data-delay="1100"></b></div>
+      <div class="drow a left" style="--d:1.1s"><span class="dn">snakes</span><div class="dt"><i class="a gx" style="--d:1.3s;width:13.2%;background:#5a5a6c"></i></div><b class="count" data-to="100000" data-delay="1300"></b></div>
+      <div class="drow a left" style="--d:1.3s"><span class="dn">dogs</span><div class="dt"><i class="a gx" style="--d:1.5s;width:5.3%;background:#5a5a6c"></i></div><b class="count" data-to="40000" data-delay="1500"></b></div>
+      <div class="drow a left" style="--d:1.5s"><span class="dn">sharks</span><div class="dt"><i class="a gx" style="--d:1.7s;width:0;background:#5a5a6c"></i></div><b>&lt; 10</b></div>
+    </div>
+  </div>
+  <div class="col" style="align-items:center;gap:26px;width:600px">
+    <div class="mozcirc a pop" style="--d:.3s"><video src="media/mosquito-flight.webm" data-t0="11.3" data-t1="16.8" poster="media/mosquito-still.jpg" muted playsinline></video></div>
+    <svg viewBox="0 0 600 130" style="width:600px" class="draw">
+      <g class="a fade" style="--d:1.2s">
+        <line x1="30" y1="40" x2="570" y2="40" stroke="#8b8a98" stroke-width="3"/>
+        <g stroke="#8b8a98" stroke-width="3">
+          <line x1="30" y1="24" x2="30" y2="40"/><line x1="120" y1="30" x2="120" y2="40"/><line x1="210" y1="30" x2="210" y2="40"/><line x1="300" y1="24" x2="300" y2="40"/><line x1="390" y1="30" x2="390" y2="40"/><line x1="480" y1="30" x2="480" y2="40"/><line x1="570" y1="24" x2="570" y2="40"/>
+        </g>
+        <g fill="#8b8a98" font-family="JetBrains Mono" font-size="22" text-anchor="middle"><text x="30" y="16">0</text><text x="300" y="16">3</text><text x="570" y="16">6 mm</text></g>
+      </g>
+      <path d="M300 60 L300 72 L570 72 L570 60" fill="none" stroke="var(--blood)" stroke-width="5" style="--len:600;--d:1.6s"/>
+      <text x="435" y="118" text-anchor="middle" fill="#f2efe6" font-family="Bricolage Grotesque" font-weight="800" font-size="40" class="a fade" style="--d:2.2s">3–6 mm long</text>
+    </svg>
+  </div>
+  <div class="credit">deaths per year, 2023: Our World in Data, “The deadliest animals” (Ritchie &amp; Spooner) · body length: Wikipedia, “Mosquito” · video: Pristurus, CC BY-SA 3.0</div>
+  <aside class="notes">Not sharks, not snakes. The mosquito kills more people than any other animal, about 760,000 a year, because of what it carries (Our World in Data, 2023 estimates; more than 80% of those deaths are malaria). We humans come second, around 600,000. Sharks: single digits. And the culprit is 3 to 6 millimetres long.</aside>
+</section>
+
+<section class="slide full" data-name="1 · 597,000 deaths">
+  <div class="bg"><video src="media/mosquito-bite.webm" muted loop playsinline autoplay></video></div>
+  <div class="shade-all"></div>
+  <div class="abs" style="left:120px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:24px">
+    <div class="kicker a">malaria · one year</div>
+    <div class="huge blood a pop" style="--d:.2s"><span class="count" data-to="597000"></span></div>
+    <div class="sub a" style="--d:.6s;color:var(--ink)">deaths</div>
+    <div class="chips a" style="--d:1.4s"><span class="chip"><b class="count" data-to="263" data-suf=" M"></b> cases</span><span class="chip">year <b>2023</b></span></div>
+  </div>
+  <div class="credit">WHO World Malaria Report 2024 · video: Subhashish Panigrahi, CC BY-SA 3.0</div>
+  <aside class="notes">WHO World Malaria Report 2024: an estimated 263 million cases and 597,000 deaths in 2023. That is roughly a full stadium of people… every day: ~1,600 deaths per day.</aside>
+</section>
+
+<section class="slide" data-name="1 · Africa carries it" data-anim="dots95" style="flex-direction:row;gap:100px;align-items:center">
+  <div class="col" style="width:640px">
+    <div class="big blood a pop"><span class="count" data-to="95" data-suf="%"></span></div>
+    <div class="sub a" style="--d:.3s;color:var(--ink)">of the deaths are in <b>Africa</b></div>
+    <div style="height:30px"></div>
+    <div class="big hum a pop" style="--d:2.2s;font-size:200px"><span class="count" data-to="76" data-suf="%" data-delay="2200"></span></div>
+    <div class="sub a" style="--d:2.4s;color:var(--ink)">of those are <b>children under 5</b></div>
+  </div>
+  <div class="grow"><div class="dots" id="dots95" style="grid-template-columns:repeat(10,1fr);width:820px"></div></div>
+  <div class="credit">WHO World Malaria Report 2024 · share of deaths in the WHO African Region and among children under 5</div>
+  <aside class="notes">Each dot = 1% of global malaria deaths. 95 are in the WHO African Region. Then, of the African deaths, about 76% are children under five (yellow).</aside>
+</section>
+
+<section class="slide center" data-name="1 · While we talk" data-anim="talk15">
+  <div class="kicker a">while we present · 15 minutes</div>
+  <div class="row" style="gap:90px;align-items:center;margin-top:30px">
+    <svg width="460" height="460" viewBox="0 0 620 620" class="a pop">
+      <circle cx="310" cy="310" r="270" fill="none" stroke="#1b1b26" stroke-width="26"/>
+      <circle id="ring15" cx="310" cy="310" r="270" fill="none" stroke="var(--blood)" stroke-width="26" stroke-linecap="round" stroke-dasharray="1696" stroke-dashoffset="1696" transform="rotate(-90 310 310)"/>
+      <text id="ring15t" x="310" y="345" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="150" fill="#f2efe6">0</text>
+      <text x="310" y="415" text-anchor="middle" font-family="JetBrains Mono" font-size="28" fill="#8b8a98" letter-spacing="4">MINUTES</text>
+    </svg>
+    <div class="col" style="gap:20px;align-items:flex-start">
+      <div class="big blood" style="font-size:260px;line-height:.85"><span class="count" data-to="12" data-delay="300"></span></div>
+      <div class="sub" style="color:var(--ink)">children under five<br>die of malaria</div>
+      <div id="kids15" class="row" style="gap:14px;margin-top:16px"></div>
+    </div>
+  </div>
+  <div class="credit">WHO World Malaria Report 2024: ≈ 569,000 deaths in the African Region × 76% under five ≈ one child every 73 s</div>
+  <aside class="notes">Arithmetic from WHO 2024: ~569,000 malaria deaths in the WHO African Region × 76% under five ≈ 432,000 a year, about one every 73 seconds. 15 minutes = 900 s ÷ 73 ≈ 12 children during this presentation. (The ring runs the 15 minutes in ~3 seconds.)</aside>
+</section>
+
+<section class="slide full" data-name="1 · Listen">
+  <div class="bg"><video src="media/mosquito-flight.webm" muted loop playsinline autoplay></video></div>
+  <div class="shade-b"></div>
+  <div class="cap">
+    <div class="a" style="font-size:180px;font-weight:800;letter-spacing:-.05em;line-height:.85">That <span class="hum">hum</span><br>is the signal.</div>
+    <div><button class="hum-btn a" style="--d:.6s" data-hum><span class="dot"></span>play the hum (H)</button></div>
+  </div>
+  <div class="credit">video: Pristurus, CC BY-SA 3.0 (Wikimedia Commons)</div>
+  <aside class="notes">Every flying mosquito advertises itself acoustically. If we can hear it, we can count it, without traps, without people, all night.</aside>
+</section>
+
+<section class="slide" data-name="1 · The idea" data-anim="forest" style="padding:60px 80px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <h3 class="a" style="white-space:nowrap">Sensors in the <span class="mint">forest</span></h3>
+    <div class="chips a" style="--d:.3s;flex-wrap:nowrap"><span class="chip" style="font-size:26px"><b>listen</b> overnight</span><span class="chip" style="font-size:26px"><b>decide</b> on the chip</span><span class="chip" style="font-size:26px"><b>flag</b> where to spray</span></div>
+  </div>
+  <div class="grow" style="position:relative;margin-top:30px">
+    <svg id="forestsvg" viewBox="0 0 1760 800" style="width:100%;height:100%">
+      <defs>
+        <linearGradient id="fsky" x1="0" y1="0" x2="0" y2="1"><stop id="fsky0" offset="0" stop-color="#070a2a"/><stop id="fsky1" offset="1" stop-color="#151040"/></linearGradient>
+        <clipPath id="fclip"><rect x="0" y="0" width="1760" height="640" rx="24"/></clipPath>
+        <radialGradient id="hot"><stop offset="0" stop-color="#ff4a3d" stop-opacity=".5"/><stop offset="1" stop-color="#ff4a3d" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect x="0" y="0" width="1760" height="640" fill="url(#fsky)" rx="24"/>
+      <g id="fstars" fill="#fff"></g>
+      <circle id="fmoon" cx="160" cy="110" r="34" fill="#f6f1d0"/>
+      <g id="ftrees" clip-path="url(#fclip)"></g>
+      <rect x="0" y="600" width="1760" height="40" fill="#0b120e"/>
+      <ellipse id="fhot" cx="900" cy="430" rx="340" ry="230" fill="url(#hot)" opacity="0" style="transition:opacity .8s"/>
+      <g id="ffire"></g>
+      <g id="fsensors"></g>
+      <g id="fbursts"></g>
+      <g id="fflies" clip-path="url(#fclip)"></g>
+      <g clip-path="url(#fclip)"><g id="fmist" style="filter:blur(14px)"></g></g>
+      <g id="fbase" style="opacity:0;transition:opacity .5s"><rect x="845" y="34" width="70" height="116" rx="14" fill="#e8e6f0"/><rect x="855" y="50" width="50" height="78" rx="5" fill="#1b1b26"/><circle cx="880" cy="138" r="5" fill="#9a98a8"/><text x="935" y="84" fill="#f2efe6" font-family="JetBrains Mono" font-size="26">team's phone</text></g>
+      <g id="fpackets"><circle r="11" fill="#5ef2b0" style="opacity:0"/><circle r="11" fill="#ff4a3d" style="opacity:0"/><circle r="11" fill="#5ef2b0" style="opacity:0"/></g>
+      <line x1="120" y1="720" x2="1640" y2="720" stroke="#2f2f44" stroke-width="4"/>
+      <g fill="#8b8a98" font-family="JetBrains Mono" font-size="26"><text x="120" y="784">18:00</text><text x="500" y="784" text-anchor="middle">21:00</text><text x="880" y="784" text-anchor="middle">00:00</text><text x="1260" y="784" text-anchor="middle">03:00</text><text x="1640" y="784" text-anchor="end">06:00</text></g>
+      <rect id="ftl" x="120" y="700" width="4" height="40" fill="var(--hum)"/>
+      <text id="fclock" x="120" y="688" text-anchor="middle" fill="#ffcf4a" font-family="JetBrains Mono" font-weight="600" font-size="28">18:00</text>
+      <g id="fticks"></g>
+    </svg>
+    <div id="fcard" class="abs" style="right:30px;top:30px;width:500px;background:#f2efe6;color:#111;border-radius:30px;padding:26px 32px;box-shadow:0 30px 80px rgba(0,0,0,.6);opacity:0;transform:translateY(20px);transition:all .6s cubic-bezier(.3,1.4,.5,1)">
+      <div class="mono" style="font-size:20px;letter-spacing:.12em;color:#666">06:00 · NIGHT REPORT</div>
+      <div style="font-size:56px;font-weight:800;letter-spacing:-.04em;line-height:1.05;margin-top:10px;white-space:nowrap">zone <span style="color:#d8332a">B</span>: <span id="fcardn">0</span> hums</div>
+      <div style="font-size:34px;font-weight:800;margin-top:6px;color:#d8332a">→ fumigate zone B</div>
+      <div class="mono" style="font-size:22px;margin-top:8px;color:#444">A 4 · B 38 · C 5 · 40 bytes sent</div>
+    </div>
+  </div>
+  <div class="cite a fade" style="--d:1s;margin-top:6px">illustration · counts are made up</div>
+  <aside class="notes">The deployment: cheap battery sensors strapped to trees in the forest and left overnight (~12 hours, dusk to dawn, when malaria mosquitoes fly). Each decides on the device, every 1.92 seconds, "mosquito or not", and keeps a count. In the morning each sends a few bytes. Each detection pulses on the sensor. At dawn the three counts fly to the team's phone, zone B lights up, and the spray goes only there (the mist), instead of everywhere. Raw audio would never fit through a weak rural link, and there is no socket in a forest: that's why the decision has to happen on a tiny battery-powered chip.</aside>
+</section>
+
+<!-- ═════════════════════════════ 02 DATA ═════════════════════════════ -->
+<section class="slide divider" data-name="02 · The data">
+  <div class="ghost">02</div>
+  <div class="num a">02 · UNDERSTANDING THE DATA</div>
+  <h2 class="a" style="--d:.15s">Hum<span class="hum">Bug</span>DB</h2>
+  <div class="chips a" style="--d:.4s"><span class="chip"><b>Kiskin et al.</b> NeurIPS 2021</span><span class="chip">CC BY 4.0</span><span class="chip"><b>58,772</b> windows</span></div>
+  <aside class="notes">HumBugDB: a large acoustic mosquito dataset (Kiskin et al., NeurIPS 2021 Datasets & Benchmarks), lab cultures and field recordings, CC BY 4.0.</aside>
+</section>
+
+<section class="slide" data-name="2 · Mosquito or not?" data-anim="quiz" style="gap:28px;padding:60px 90px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">your turn · real HumBugDB clips</div><h2 class="a" style="--d:.1s;font-size:120px">Mosquito <span class="mute">or not?</span></h2></div>
+    <div class="col" style="gap:14px;align-items:flex-end">
+      <div class="chips a" style="--d:.2s"><span class="chip"><b>1.92 s</b> each</span><span class="chip"><b>8 kHz</b></span><span class="chip"><b>15,360</b> numbers</span></div>
+      <button class="hum-btn a" style="--d:.3s" data-reveal><span class="dot"></span>reveal (R)</button>
+    </div>
+  </div>
+  <div class="quiz grow">
+    <div class="clip a pop" style="--d:0.20s" data-play="media/sounds/q1.wav" data-ans="1">
+      <div class="spec"><img src="media/sounds/q1.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">A</span><span class="ans"><b>mosquito</b><small>Tanzania field · <i>An. arabiensis</i></small></span></div>
+    </div>
+    <div class="clip a pop" style="--d:0.32s" data-play="media/sounds/q2.wav" data-ans="0">
+      <div class="spec"><img src="media/sounds/q2.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">B</span><span class="ans"><b>not a mosquito</b><small>Thailand · background</small></span></div>
+    </div>
+    <div class="clip a pop" style="--d:0.44s" data-play="media/sounds/q3.wav" data-ans="1">
+      <div class="spec"><img src="media/sounds/q3.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">C</span><span class="ans"><b>mosquito</b><small>UK lab · <i>Culex</i></small></span></div>
+    </div>
+    <div class="clip a pop" style="--d:0.56s" data-play="media/sounds/q4.wav" data-ans="0">
+      <div class="spec"><img src="media/sounds/q4.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">D</span><span class="ans"><b>not a mosquito</b><small>Tanzania field · background</small></span></div>
+    </div>
+    <div class="clip a pop" style="--d:0.68s" data-play="media/sounds/q5.wav" data-ans="1">
+      <div class="spec"><img src="media/sounds/q5.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">E</span><span class="ans"><b>mosquito</b><small>Thailand · mosquito in a cup</small></span></div>
+    </div>
+    <div class="clip a pop" style="--d:0.80s" data-play="media/sounds/q6.wav" data-ans="0">
+      <div class="spec"><img src="media/sounds/q6.jpg" alt=""><div class="mask"><span>▶</span></div><div class="head"></div></div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="cl">F</span><span class="ans"><b>not a mosquito</b><small>Tanzania · background</small></span></div>
+    </div>
+  </div>
+  <aside class="notes">Click a card to play it (click again to stop); the spectrogram uncovers as it plays. Ask the room to vote on each, then press R to reveal. Answers: A mosquito (Tanzania field, An. arabiensis), B NOT (Thailand cup recording, background: look at the harmonic stacks, it looks a lot like a mosquito), C mosquito (Oxford lab, Culex quinquefasciatus, faint lines under loud noise), D NOT (Tanzania field, background), E mosquito (Thailand cup), F NOT (Tanzania cup, background). Every clip is one model input: 1.92 s at 8,000 samples/s = 15,360 int16 numbers, label 1/0. Volumes are normalized so you can hear them: real field recordings are far quieter.</aside>
+</section>
+
+<!-- ═════════════════════════════ 03 WHY HARD ═════════════════════════════ -->
+<section class="slide divider" data-name="03 · Why it's hard" style="flex-direction:row;align-items:center;justify-content:space-between">
+  <div class="ghost">03</div>
+  <div class="col" style="gap:34px">
+    <div class="num a" style="font-size:40px">03 · WHAT MAKES IT DIFFICULT</div>
+    <h2 class="a" style="--d:.15s;font-size:280px;line-height:.85">Two<br><span class="blood">walls</span></h2>
+    <div class="row a" style="--d:.5s;gap:30px"><span class="chip" style="font-size:46px;padding:20px 40px">A · <b>frequency</b></span><span class="chip" style="font-size:46px;padding:20px 40px">B · <b>budget</b></span></div>
+  </div>
+  <div class="row" style="gap:50px;align-items:flex-end;height:640px;margin-right:60px">
+    <div class="wall a gy" style="--d:.7s;height:560px;background-color:var(--night)">A</div>
+    <div class="wall a gy" style="--d:1s;height:640px;background-color:var(--hum)">B</div>
+  </div>
+  <aside class="notes">Two walls between us and a working sensor. A: frequency, the training recordings don't sound like the field. B: the budget, it all has to run on a tiny chip.</aside>
+</section>
+
+<section class="slide" data-name="3 · Hard for a machine" style="gap:50px;justify-content:center;padding:80px 110px">
+  <h3 class="a">If <span class="hum">you</span> hesitated, so will the model.</h3>
+  <div class="hard">
+    <div class="ht a pop" style="--d:.3s"><div class="hi blood">≈</div><b>look-alikes</b><span>calls &amp; voices make harmonic stacks too (clip B)</span></div>
+    <div class="ht a pop" style="--d:.5s"><div class="hi hum">1–2%</div><b>rare</b><span>a real night is almost all background</span></div>
+    <div class="ht a pop" style="--d:.7s"><div class="hi night">≠</div><b>shifted</b><span>lab recordings ≠ field recordings</span><em>part A</em></div>
+    <div class="ht a pop" style="--d:.9s"><div class="hi mint">16 KB</div><b>tiny</b><span>a coin-cell chip, not a GPU</span><em>part B</em></div>
+  </div>
+  <aside class="notes">From the quiz to machine learning. (1) Look-alikes: other sounds share the same "stack of lines" picture, so the model needs fine frequency detail. (2) Rare: the positive class is 1–2% of a real night, so false alarms dominate and accuracy means nothing (next two slides). (3) Shifted: the training recordings come from different rigs and places than the test recordings: distribution shift (part A, frequency bands). (4) Tiny: it all has to fit a microcontroller budget (part B).</aside>
+</section>
+
+<section class="slide" data-name="2 · 42% vs 1–2%" data-anim="prev" style="flex-direction:row;gap:120px;align-items:center;justify-content:center">
+  <div class="col" style="align-items:center;gap:30px">
+    <div class="dots" id="prevA" style="grid-template-columns:repeat(10,1fr);width:560px"></div>
+    <div class="big a pop" style="--d:.3s;font-size:150px"><span class="count" data-to="42" data-suf="%"></span></div>
+    <div class="label a" style="--d:.4s">mosquito in our test set</div>
+  </div>
+  <div class="col" style="align-items:center;gap:30px">
+    <div class="dots" id="prevB" style="grid-template-columns:repeat(10,1fr);width:560px"></div>
+    <div class="big blood a pop" style="--d:1.2s;font-size:150px">1–2%</div>
+    <div class="label a" style="--d:1.3s">mosquito in a real night</div>
+  </div>
+  <aside class="notes">The test set is 42% mosquito. A real night in the field is ~1–2% mosquito. This is why accuracy is useless here, and why false alarms are the enemy.</aside>
+</section>
+
+<section class="slide" data-name="2 · The metric" data-anim="night" style="flex-direction:row;gap:80px;align-items:center;padding:80px 110px">
+  <canvas id="nightcv" width="760" height="760" class="a fade" style="width:760px;height:760px"></canvas>
+  <div class="col grow" style="gap:30px">
+    <div class="kicker a">one night = <span class="count" data-to="22500"></span> windows</div>
+    <h3 class="a" style="--d:.2s;font-size:84px">Recall at <span class="hum">≤ 1%</span><br>false alarms</h3>
+    <div class="col" style="gap:18px;margin-top:20px">
+      <div class="row a left" style="--d:2.6s;gap:20px"><i style="width:26px;height:26px;border-radius:6px;background:var(--blood)"></i><span class="sub" style="color:var(--ink)"><b id="nm1">338</b> real hums</span></div>
+      <div class="row a left" style="--d:4.2s;gap:20px"><i style="width:26px;height:26px;border-radius:6px;background:var(--hum)"></i><span class="sub" style="color:var(--ink)"><b>222</b> false alarms at 1%</span></div>
+      <div class="row a left" style="--d:5.6s;gap:20px"><i style="width:26px;height:26px;border-radius:6px;background:var(--mint)"></i><span class="sub" style="color:var(--ink)">found: <b class="mute">82</b> baseline · <b class="mint">266</b> ours</span></div>
+    </div>
+  </div>
+  <aside class="notes">12 hours ÷ 1.92 s = 22,500 decisions a night. At 1.5% prevalence ≈ 338 mosquito windows. If 1% of the ~22,000 empty windows fire, that's 222 false alarms, already comparable to the real count. At 5% it'd be over 1,000 false alarms and the count would be garbage. So the chit fixes false alarms at ≤1% and asks for recall at that threshold; PR-AUC is the second number. Recall 0.243 (original baseline, INT8) finds ~82 of the 338; recall 0.787 (our pruned DenseNet, INT8 QAT) finds ~266.</aside>
+</section>
+
+<section class="slide" data-name="3A · The surprise" data-anim="spectrum" style="gap:24px;padding:70px 110px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">part A · frequency bands</div><h3 class="a" style="--d:.1s">Where is the energy?</h3></div>
+    <div class="row a" style="--d:.2s;gap:18px"><button class="hum-btn snd" data-play="media/sounds/lab-rumble.wav" style="--c:var(--blood)"><span class="dot"></span>train mosquito</button><button class="hum-btn snd" data-play="media/sounds/field-hum.wav"><span class="dot"></span>field mosquito</button></div>
+  </div>
+  <svg id="specsvg" viewBox="0 0 1700 640" class="grow" style="width:100%"></svg>
+  <div class="row" style="gap:60px;justify-content:center">
+    <div class="row a pop" style="--d:2.4s;gap:18px"><div class="big blood" style="font-size:110px"><span class="count" data-to="83" data-suf="%" data-delay="2400"></span></div><div class="label" style="width:300px">of train mosquitoes peak <b style="color:var(--ink)">below 30 Hz</b></div></div>
+    <div class="row a pop" style="--d:3.2s;gap:18px"><div class="big hum" style="font-size:110px"><span class="count" data-to="60" data-suf="%" data-delay="3200"></span></div><div class="label" style="width:320px">of field mosquitoes peak at <b style="color:var(--ink)">300–1000 Hz</b></div></div>
+  </div>
+  <aside class="notes">The data surprise. In training, 83% of mosquito windows have their strongest frequency below 30 Hz, and the median mosquito window has 98% of its energy below 100 Hz. That's not a wingbeat, it's the recording rig (mosquitoes recorded in cups). In the field (test), only 1% of the energy is below 100 Hz and 60% of mosquito windows peak where the wingbeat lives, 300–1000 Hz. A model that learns "low rumble = mosquito" looks great on val and fails on test. PLAY BOTH: the training mosquito (Tanzania cup, An. arabiensis) is a low rumble, use headphones or a speaker with bass; the field mosquito (Tanzania field) is the high whine.</aside>
+</section>
+
+<section class="slide" data-name="3A · Cut the rumble" style="flex-direction:row;gap:70px;align-items:center;padding:70px 100px">
+  <div class="col" style="width:620px;gap:34px">
+    <div class="kicker a">the fix</div>
+    <h3 class="a" style="--d:.1s;font-size:96px">Don't listen<br>below <span class="mint">150 Hz</span></h3>
+    <div class="col" style="gap:16px">
+      <div class="chip a left" style="--d:.5s">bands <b>128 → 40</b></div>
+      <div class="chip a left" style="--d:.7s">FFT <b>2048 → 1024</b></div>
+      <div class="chip a left" style="--d:.9s">feature MACs <b>932 k → 432 k</b></div>
+    </div>
+  </div>
+  <div class="col grow" style="gap:26px">
+    <div class="paper a blur" style="--d:.3s"><img src="media/nb/tcresnet_noise_mixing_c8_0.png" alt="paper log-mel vs ours"></div>
+    <div class="row a" style="--d:.6s;gap:18px;justify-content:center"><button class="hum-btn snd" data-play="media/sounds/lab-rumble.wav" style="--c:var(--blood)"><span class="dot"></span>train mosquito · all</button><button class="hum-btn snd" data-play="media/sounds/lab-rumble-hp.wav" style="--c:var(--mint)"><span class="dot"></span>same clip · above 150 Hz</button></div>
+  </div>
+  <aside class="notes">Our front end: log-mel with 40 bands starting at 150 Hz (and a 1,024-point FFT, 7.8 Hz bins, still far finer than the wingbeat). The lowest frequency any band listens to is 156 Hz; the rig rumble lives below 100 Hz. Bonus: it's 2.2× cheaper in MACs (432k vs 932k per window). Top row: paper features; bottom: ours, same mosquitoes, the wingbeat lines are now what stands out. The DS-CNN branch used a similar idea: 48 bands spanning 160–3,200 Hz. PLAY: the same training clip, then with everything below 150 Hz removed (same volume): about 1% of the signal is left. The training "mosquito" was the rig.</aside>
+</section>
+
+<section class="slide" data-name="3B · The budget" style="gap:56px;justify-content:center">
+  <div class="col" style="gap:10px"><div class="kicker a">part B · the budget (chit card)</div><h3 class="a" style="--d:.1s">Four walls on a <span class="hum">microcontroller</span></h3></div>
+  <div class="gauges">
+    <div class="gauge a" style="--d:.2s"><svg viewBox="0 0 280 280"><circle cx="140" cy="140" r="120" fill="none" stroke="#1d1d29" stroke-width="22"/><circle class="ring arc" cx="140" cy="140" r="120" fill="none" stroke="var(--violet)" stroke-width="22" stroke-linecap="round" stroke-dasharray="754" stroke-dashoffset="190" style="--d:.4s"/><text x="140" y="160" text-anchor="middle" font-size="62" font-weight="800" fill="#f2efe6" font-family="Bricolage Grotesque">16 KB</text></svg><div class="gl">int8 weights · flash</div></div>
+    <div class="gauge a" style="--d:.35s"><svg viewBox="0 0 280 280"><circle cx="140" cy="140" r="120" fill="none" stroke="#1d1d29" stroke-width="22"/><circle class="ring arc" cx="140" cy="140" r="120" fill="none" stroke="var(--night)" stroke-width="22" stroke-linecap="round" stroke-dasharray="754" stroke-dashoffset="190" style="--d:.55s"/><text x="140" y="160" text-anchor="middle" font-size="62" font-weight="800" fill="#f2efe6" font-family="Bricolage Grotesque">32 KB</text></svg><div class="gl">peak activations · SRAM</div></div>
+    <div class="gauge a" style="--d:.5s"><svg viewBox="0 0 280 280"><circle cx="140" cy="140" r="120" fill="none" stroke="#1d1d29" stroke-width="22"/><circle class="ring arc" cx="140" cy="140" r="120" fill="none" stroke="var(--mint)" stroke-width="22" stroke-linecap="round" stroke-dasharray="754" stroke-dashoffset="190" style="--d:.7s"/><text x="140" y="160" text-anchor="middle" font-size="62" font-weight="800" fill="#f2efe6" font-family="Bricolage Grotesque">100 ms</text></svg><div class="gl">per window @ 50 M MAC/s</div></div>
+    <div class="gauge a" style="--d:.65s"><svg viewBox="0 0 280 280"><circle cx="140" cy="140" r="120" fill="none" stroke="#1d1d29" stroke-width="22"/><circle class="ring arc" cx="140" cy="140" r="120" fill="none" stroke="var(--blood)" stroke-width="22" stroke-linecap="round" stroke-dasharray="754" stroke-dashoffset="190" style="--d:.85s"/><text x="140" y="160" text-anchor="middle" font-size="62" font-weight="800" fill="#f2efe6" font-family="Bricolage Grotesque">4 µJ</text></svg><div class="gl">energy per window</div></div>
+  </div>
+  <div class="row a" style="--d:1.4s;gap:16px;justify-content:center;flex-wrap:wrap"><span class="chip">target: <b>Cortex-M4/M7-class</b> · emulated</span><span class="chip">feature extraction <b>counts</b></span><span class="chip">≈ <b>5 M MACs</b> max</span><span class="chip">scored in <b>int8</b></span></div>
+  <aside class="notes">The chit card: int8 weights ≤ 16 KB (flash), peak activations ≤ 32 KB (SRAM), ≤ 100 ms per window at an assumed 50 M MAC/s (≈ 5 M MACs total, INCLUDING the log-mel feature extraction), and ≤ 4 µJ per window. Target class: a Cortex-M4/M7-class microcontroller (emulated: counted, not measured). Accuracy must be reported in int8.</aside>
+</section>
+
+<!-- ═════════════════════════════ 04 MODELS ═════════════════════════════ -->
+<section class="slide divider" data-name="04 · Models">
+  <div class="ghost">04</div>
+  <div class="num a">04 · THE MODELS</div>
+  <h2 class="a" style="--d:.15s">From baseline<br>to <span class="hum">zoo</span></h2>
+</section>
+
+<section class="slide" data-name="4 · Baseline" style="gap:30px;padding:80px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">the baseline</div><h3 class="a" style="--d:.1s">3 convs. That's it.</h3></div>
+    <div class="chips a" style="--d:.2s"><span class="chip">input <b>128 × 30</b> log-mel</span></div>
+  </div>
+  <div class="arch" data-arch='[{"l":"log-mel","s":"128×30","w":60,"h":300,"n":1,"c":"#6a74ff"},{"l":"conv 3×3 s2","s":"8 · 64×15","w":42,"h":170,"n":4,"c":"#b07cff"},{"l":"conv 3×3 s2","s":"16 · 32×8","w":28,"h":100,"n":7,"c":"#b07cff"},{"l":"conv 3×3 s2","s":"32 · 16×4","w":18,"h":60,"n":11,"c":"#b07cff"},{"l":"avg pool","s":"32","w":14,"h":14,"n":12,"c":"#5ef2b0"},{"l":"linear","s":"2","w":30,"h":30,"n":1,"c":"#ff4a3d"}]'></div>
+  <aside class="notes">The course baseline: paper log-mel (128 bands from 0 Hz × 30 frames), three strided 3×3 convolutions (8, 16, 32 channels), global average pool, linear → 2 classes. 5,954 params, 1.59 M MACs of which 932k are the log-mel, 11.8 KB peak activations, 1.358 µJ per window. FP32 validation recall 85.4%, pooled test 25.0%; INT8 24.3%. It fits every budget line. It just doesn't work.</aside>
+</section>
+
+<section class="slide" data-name="4 · Baseline memorises the room" style="flex-direction:row;gap:120px;align-items:flex-end;justify-content:center;padding-bottom:140px">
+  <div class="col" style="align-items:center;gap:24px">
+    <div class="big a pop" style="--d:1.4s;font-size:130px">0.85</div>
+    <div class="a gy" style="--d:.2s;width:280px;height:540px;border-radius:24px 24px 8px 8px;background:linear-gradient(to top,#2a2a40,var(--night))"></div>
+    <div class="label a" style="--d:.3s">val · <b style="color:var(--ink)">same rooms</b></div>
+  </div>
+  <div class="col" style="align-items:center;gap:24px">
+    <div class="big blood a pop" style="--d:2.4s;font-size:130px">0.25</div>
+    <div class="a gy" style="--d:1.2s;width:280px;height:159px;border-radius:24px 24px 8px 8px;background:var(--blood)"></div>
+    <div class="label a" style="--d:1.3s">test · <b style="color:var(--ink)">new rooms</b></div>
+  </div>
+  <div class="col a" style="--d:3s;gap:20px;align-self:center;width:520px">
+    <h3 style="font-size:84px">It learned<br>the <span class="blood">room</span>,<br>not the <span class="hum">hum</span>.</h3>
+  </div>
+  <aside class="notes">The original, untweaked course run: FP32 recall at 1% false alarms 85.4% on validation, 25.0% on the pooled unseen test set (Tanzania field + UK lab); 24.3% after INT8. Validation shares recording sites with training. The model exploited the rumble and site acoustics.</aside>
+</section>
+
+<section class="slide" data-name="4 · Step 1: change the architecture (DS-CNN)" data-anim="dscnn" style="gap:20px;padding:70px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">step 1 · change the architecture</div><h3 class="a" style="--d:.1s">Depthwise-<span class="mint">separable</span> CNN</h3></div>
+    <div class="chips a" style="--d:.2s"><span class="chip">48 bands · <b>160–3,200 Hz</b></span></div>
+  </div>
+  <canvas id="dsccv" width="1720" height="640" class="grow" style="width:1720px;height:640px;align-self:center"></canvas>
+  <div class="row a" style="--d:3.6s;gap:18px;justify-content:center"><span class="chip">wide <b>12 · 20 · 28 · 32</b></span><span class="chip">compact <b>8 · 12 · 16 · 24</b></span><span class="chip">then <b>max-pool</b> over time</span></div>
+  <aside class="notes">First move: depthwise-separable convs. Every square on the left is one weight of a standard 3×3 conv from 32 to 32 channels: 9,216. Split it into a depthwise 3×3 (one small filter per channel, 288 weights, green) and a pointwise 1×1 that mixes channels (1,024, yellow): 1,312, about 7× fewer, and weights are what cost energy. Two widths: wide (12–20–28–32 channels) and compact (8–12–16–24). Focused log-mel: 48 bands 160–3,200 Hz, 1,024-pt FFT. Then a max-pool over time so a short mosquito pass can dominate, then linear. FP32 pooled recall: wide 72.7%, compact 67.4% (3 seeds).</aside>
+</section>
+
+<section class="slide" data-name="4 · Small DenseNet" data-anim="dense" style="gap:16px;padding:70px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">model · Huang et al. 2017, shrunk</div><h3 class="a" style="--d:.1s">Dense<span class="hum">Net</span>, small</h3></div>
+    <div class="chips a" style="--d:.2s"><span class="chip">48 bands · <b>160–3,200 Hz</b></span></div>
+  </div>
+  <div class="row grow" style="gap:0;align-items:center">
+    <div class="dense" id="densebox" style="width:1210px">
+      <svg viewBox="0 0 1210 540" style="position:absolute;inset:0;width:1210px;height:540px" class="draw"><path d="M150 140 C 150 -8, 450 -8, 450 140" fill="none" stroke="#8b8a98" stroke-width="4" stroke-dasharray="2 0" style="--len:900;--d:1.30s" opacity=".8"/><path d="M150 140 C 150 -76, 750 -76, 750 140" fill="none" stroke="#8b8a98" stroke-width="4" stroke-dasharray="2 0" style="--len:900;--d:2.05s" opacity=".8"/><path d="M150 140 C 150 -144, 1050 -144, 1050 140" fill="none" stroke="#8b8a98" stroke-width="4" stroke-dasharray="2 0" style="--len:900;--d:2.80s" opacity=".8"/><path d="M450 140 C 450 -8, 750 -8, 750 140" fill="none" stroke="#ff8a5c" stroke-width="4" stroke-dasharray="2 0" style="--len:900;--d:2.15s" opacity=".8"/><path d="M450 140 C 450 -76, 1050 -76, 1050 140" fill="none" stroke="#ff8a5c" stroke-width="4" stroke-dasharray="2 0" style="--len:900;--d:2.90s" opacity=".8"/><path d="M750 140 C 750 -8, 1050 -8, 1050 140" fill="none" stroke="#ffcf4a" stroke-width="4" stroke-dasharray="2 0" style="--len:900;--d:2.95s" opacity=".8"/></svg>
+      <div class="dstk a pop" style="--d:0.3s;left:40px"><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i></div><div class="dstk a pop" style="--d:1.0s;left:340px"><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#ff8a5c"></i><i style="background:#ff8a5c"></i><i class="p" style="background:#ff8a5c"></i><i class="p" style="background:#ff8a5c"></i></div><div class="dstk a pop" style="--d:1.7s;left:640px"><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#ff8a5c"></i><i style="background:#ff8a5c"></i><i class="p" style="background:#ff8a5c"></i><i class="p" style="background:#ff8a5c"></i><i style="background:#ffcf4a"></i><i style="background:#ffcf4a"></i><i class="p" style="background:#ffcf4a"></i><i class="p" style="background:#ffcf4a"></i></div><div class="dstk a pop" style="--d:2.4s;left:940px"><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#5a5a6c"></i><i style="background:#ff8a5c"></i><i style="background:#ff8a5c"></i><i class="p" style="background:#ff8a5c"></i><i class="p" style="background:#ff8a5c"></i><i style="background:#ffcf4a"></i><i style="background:#ffcf4a"></i><i class="p" style="background:#ffcf4a"></i><i class="p" style="background:#ffcf4a"></i><i style="background:#5ef2b0"></i><i style="background:#5ef2b0"></i><i class="p" style="background:#5ef2b0"></i><i class="p" style="background:#5ef2b0"></i></div><div class="dlab a fade" style="--d:0.5s;left:40px"><span class="v1">8</span><span class="v2 mint">8</span></div><div class="dlab a fade" style="--d:1.2s;left:340px"><span class="v1">12</span><span class="v2 mint">10</span></div><div class="dlab a fade" style="--d:1.9s;left:640px"><span class="v1">16</span><span class="v2 mint">12</span></div><div class="dlab a fade" style="--d:2.6s;left:940px"><span class="v1">20</span><span class="v2 mint">14</span></div><div class="dplus a fade" style="--d:0.9s;left:260px"><span class="v1">+4</span><span class="v2 mint">+2</span></div><div class="dplus a fade" style="--d:1.6s;left:560px"><span class="v1">+4</span><span class="v2 mint">+2</span></div><div class="dplus a fade" style="--d:2.3s;left:860px"><span class="v1">+4</span><span class="v2 mint">+2</span></div>
+    </div>
+    <div class="col" style="gap:26px;flex:1">
+      <div class="sub a" style="--d:.4s;color:var(--ink);font-size:50px;line-height:1.1">every layer sees<br><b class="hum">all</b> earlier maps</div>
+      <div class="label a" style="--d:.6s">dense block 1 · channels</div>
+      <div class="a" style="--d:3s"><span class="dstate" id="dstate">growth 4 · 2,746 params</span></div>
+    </div>
+  </div>
+  <div class="row a" style="--d:2.6s;gap:14px;justify-content:center;flex-wrap:wrap"><span class="chip">stem <b>5×3</b></span><span class="mono mute" style="font-size:30px">→</span><span class="chip">dense block <b>1</b></span><span class="mono mute" style="font-size:30px">→</span><span class="chip">pool + <b>1×1</b></span><span class="mono mute" style="font-size:30px">→</span><span class="chip">dense block <b>2</b></span><span class="mono mute" style="font-size:30px">→</span><span class="chip">avg pool → <b>2</b></span></div>
+  <aside class="notes">Small DenseNet (from the DS-CNN notebook): focused log-mel 48×30; stem 8 channels (5×3, stride 2) → dense block 1: 3 layers, each adds 4 new channels and CONCATENATES them to everything before (8 → 12 → 16 → 20): the arcs show every earlier map flowing into every later layer → transition: pooling + 1×1 to 12 channels → dense block 2: 2 more layers → global average pool → 2 logits. The slide flips between the full model (growth 4, 2,746 params) and the pruned one: structured channel pruning keeps the 2 strongest new channels per layer (growth 2, 1,360 params), then fine-tuning. Numbers in the benchmark table.</aside>
+</section>
+
+<section class="slide" data-name="4 · MobileNetV2" data-anim="mbv2" style="gap:16px;padding:70px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">model · Sandler et al. 2018, shrunk</div><h3 class="a" style="--d:.1s">Mobile<span class="blood">Net</span>V2</h3></div>
+    <div class="chips a" style="--d:.2s"><span class="chip">input <b>40 × 30</b></span></div>
+  </div>
+  <div class="row grow" style="gap:40px;align-items:center">
+    <svg id="mbsvg" viewBox="0 0 1240 640" style="width:1180px;height:610px"></svg>
+    <div class="col grow" style="gap:30px">
+      <div class="label a" style="--d:.3s" id="mbkind">a normal residual block</div>
+      <div class="a" style="--d:.4s;font-size:58px;font-weight:800;letter-spacing:-.03em;line-height:1.05" id="mbshape">wide → <span class="mute">narrow</span><br>→ wide</div>
+      <div class="sub" style="color:var(--ink);font-size:40px;opacity:0;transition:opacity .8s" id="mbpoint">the <span class="hum">skip</span> joins the <b class="blood">thin</b> ends,<br>so little has to stay in memory</div>
+      <div class="chips a" style="--d:3.6s;margin-top:10px"><span class="chip">stem <b>8</b></span><span class="chip">blocks <b>8 · 12 · 16 · 24</b></span><span class="chip">head <b>48</b></span></div>
+    </div>
+  </div>
+  <aside class="notes">Watch the block turn inside out. A normal ResNet bottleneck goes wide → narrow → wide and the skip connects the wide ends. MobileNetV2's inverted residual goes narrow → wide → narrow: a 1×1 conv EXPANDS the thin input ×3, a cheap 3×3 depthwise filters it, a 1×1 linear projection squeezes it back, and the skip connects the THIN ends. The moving slices show the tensor swelling and shrinking. Only the thin tensors are kept around for the skip, which keeps memory low. Shrunk from Table 2 of the paper: stem 8; stages 8, 12, 16, 24 channels (expansion 3); head 48. 14,506 params, 0.93 M MACs, 2.63 µJ. INT8 pooled recall 74.3% (3 seeds), our best raw score.</aside>
+</section>
+
+<section class="slide" data-name="4 · BC-ResNet" data-anim="bcres" style="gap:30px;padding:80px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">model · Kim et al. 2021</div><h3 class="a" style="--d:.1s">BC-<span class="night">ResNet</span>-1.25</h3></div>
+    <div class="chips a" style="--d:.2s"><span class="chip">broadcasted <b>residual</b></span></div>
+  </div>
+  <div class="row grow" style="gap:50px;align-items:center;justify-content:center">
+    <div class="col" style="align-items:center;gap:14px"><div id="bcgrid" style="display:grid;grid-template-columns:repeat(15,36px);grid-template-rows:repeat(10,36px);gap:4px"></div><div class="label">freq × time</div></div>
+    <div class="col" style="gap:30px;width:640px">
+      <div class="row a left" style="--d:.4s;gap:20px"><span class="tag" style="background:rgba(106,116,255,.15);color:var(--night)">1</span><span class="sub" style="color:var(--ink);font-size:38px">conv along <b>frequency</b> + SubSpectralNorm</span></div>
+      <div class="row a left" style="--d:.9s;gap:20px"><span class="tag" style="background:rgba(255,207,74,.15)">2</span><span class="sub" style="color:var(--ink);font-size:38px"><b>average</b> frequency away</span></div>
+      <div class="row a left" style="--d:1.4s;gap:20px"><span class="tag" style="background:rgba(94,242,176,.15);color:var(--mint)">3</span><span class="sub" style="color:var(--ink);font-size:38px">conv along <b>time</b>, dilated</span></div>
+      <div class="row a left" style="--d:1.9s;gap:20px"><span class="tag" style="background:rgba(255,74,61,.15);color:var(--blood)">4</span><span class="sub" style="color:var(--ink);font-size:38px"><b>broadcast</b> back + add</span></div>
+    </div>
+  </div>
+  <aside class="notes">BC-ResNet (Broadcasted Residual Learning, keyword spotting): each block does a frequency-depthwise 3×1 conv with SubSpectralNorm (BatchNorm per frequency sub-band, 5 sub-bands), then averages over frequency to get a 1-D time signal, runs a dilated 1×3 temporal depthwise conv + 1×1, and broadcasts the result back over all frequencies as a residual. Width τ = 1.25: channels (20, 10, 15, 20, 25, 40). 12,507 params, 1.46 M MACs, 2.59 µJ. Int8 recall 0.706 ± 0.002 (very stable over seeds), Tanzania 0.784, and the best UK lab score of our models: 0.459.</aside>
+</section>
+
+<section class="slide" data-name="4 · TC-ResNet" data-anim="tcres" style="gap:30px;padding:80px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">model · Choi et al. 2019</div><h3 class="a" style="--d:.1s">TC-<span class="mint">ResNet</span>8</h3></div>
+    <div class="chips a" style="--d:.2s;flex-wrap:nowrap"><span class="chip"><b>40 bands</b> = 40 channels</span><span class="chip">1-D · kernel <b>9</b> ≈ 0.6 s</span></div>
+  </div>
+  <div class="grow" style="position:relative">
+    <canvas id="tccv" width="1680" height="470" style="width:1720px;height:481px"></canvas>
+  </div>
+  <aside class="notes">TC-ResNet (Temporal Convolution for real-time keyword spotting): treat the 40 mel bands as 40 input channels, convolve ONLY along time. The first layer sees all frequencies at once. Layout: stem 40→8 (k=3), three residual blocks 8→12→16→20 with k=9 stride 2 (frames 30→15→8→4), 1×1 strided shortcuts, average over time, linear. Widths halved from the paper (~66k) to fit 16 KB: 14,586 params, 555k MACs of which 432k are features, peak activations only 1.7 KB, 2.47 µJ (95% weights). Int8 0.723 (seed 0; fp32 over 3 seeds 0.720 ± 0.021). Best on the Tanzania field (0.886), weakest on UK lab (0.285): no notion of "nearby frequency" so a shifted wingbeat looks new.</aside>
+</section>
+
+<section class="slide" data-name="4 · MFCC: 20 numbers" data-anim="mfcc" style="gap:20px;padding:70px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">features · MFCC</div><h3 class="a" style="--d:.1s">What if <span class="hum">20 numbers</span> are enough?</h3></div>
+    <div class="chips a" style="--d:.2s"><span class="chip">MLP <b>20 → 32 → 2</b> · <b>738</b> params</span></div>
+  </div>
+  <canvas id="mfcccv" width="1680" height="520" style="width:1440px;height:446px;align-self:center"></canvas>
+  <div class="label a" style="--d:2.8s">FP32 pooled test recall · 3 seeds</div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:22px">
+    <div class="tile best a pop" style="--d:3s"><div class="tv mint"><span class="count" data-to="34.8" data-dec="1" data-suf="%" data-delay="3000"></span></div><div class="tn">2-layer flux MLP</div><div class="ts">738 params · 704 MACs</div></div>
+    <div class="tile a pop" style="--d:3.15s"><div class="tv"><span class="count" data-to="34.0" data-dec="1" data-suf="%" data-delay="3150"></span></div><div class="tn">3-layer flux MLP</div><div class="ts">1,234 params</div></div>
+    <div class="tile a pop" style="--d:3.3s"><div class="tv"><span class="count" data-to="30.9" data-dec="1" data-suf="%" data-delay="3300"></span></div><div class="tn">temporal 1D CNN</div><div class="ts">2,522 params</div></div>
+    <div class="tile a pop" style="--d:3.45s"><div class="tv"><span class="count" data-to="27.3" data-dec="1" data-suf="%" data-delay="3450"></span></div><div class="tn">flux logistic</div><div class="ts">42 params</div></div>
+    <div class="tile a pop" style="--d:3.6s"><div class="tv blood"><span class="count" data-to="20.2" data-dec="1" data-suf="%" data-delay="3600"></span></div><div class="tn">2D CNN on MFCC</div><div class="ts">coefficient × time</div></div>
+  </div>
+  <aside class="notes">MFCC = DCT across the mel bands, keep 20 coefficients per frame. "Flux" = the mean absolute frame-to-frame change of each coefficient → 20 inputs per window. The best MFCC model in the three-seed sweep is the two-layer MLP, 20 → 32 → 2 with one ReLU hidden layer: 34.8% FP32, 34.6% INT8, only 738 parameters and 704 model MACs. But the full pipeline still costs about 1.01 M MAC-equivalents, because the 128-band frontend runs first. Other MFCC models: three-layer flux MLP 34.0%, temporal 1D CNN 30.9%, flux logistic regression 27.3%, 2D CNN on the coefficient-by-time matrix 20.2%.</aside>
+</section>
+
+<section class="slide" data-name="4 · Benchmark (all models)" style="gap:18px;padding:56px 90px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <h3 class="a">Every model, <span class="hum">one table</span></h3>
+    <div class="cite a fade">no quantization · FP32 pooled test recall @ 1% false alarms</div>
+  </div>
+  <table class="zoo" id="zootable" style="font-size:25px"><tr><th>model</th><th>input</th><th style="text-align:left">params</th><th>MACs</th><th>peak act.</th><th style="text-align:left">est. µJ / window</th><th style="text-align:left">FP32 recall</th></tr><tr class="grp a fade" style="--d:0.20s"><td colspan="7">log-mel</td></tr><tr class="a fade" style="--d:0.29s"><td><span style="color:#8b8a98">●</span> Original baseline</td><td>128×30</td><td style="text-align:left"><span class="pb" style="width:69px;background:#8b8a98"></span>5,954</td><td>1.59 M</td><td class="pk">11.5 KB</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:0.59s;width:77px;background:#55556a"></span><span style="color:var(--ink)">1.36</span></td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:0.59s;width:53px;background:#8b8a98"></span><b>25.0%</b></td></tr><tr class="a fade" style="--d:0.38s"><td><span style="color:#8b8a98">●</span> Base CNN · 40 bands + noise</td><td>40×30</td><td style="text-align:left"><span class="pb" style="width:69px;background:#8b8a98"></span>5,954</td><td>0.63 M</td><td class="pk">3.6 KB</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:0.68s;width:63px;background:#55556a"></span><span style="color:var(--ink)">1.11</span></td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:0.68s;width:131px;background:#8b8a98"></span><b>61.7%</b></td></tr><tr class="a fade" style="--d:0.47s"><td><span style="color:#8b8a98">●</span> Base CNN · 32 bands</td><td>32×30</td><td style="text-align:left"><span class="pb" style="width:69px;background:#8b8a98"></span>5,954</td><td>0.36 M</td><td class="pk">2.9 KB</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:0.77s;width:60px;background:#55556a"></span><span style="color:var(--ink)">1.05</span></td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:0.77s;width:153px;background:#8b8a98"></span><b>72.1%</b></td></tr><tr class="a fade" style="--d:0.56s"><td><span style="color:#5ef2b0">●</span> DS-CNN wide</td><td>48×30</td><td style="text-align:left"><span class="pb" style="width:34px;background:#5ef2b0"></span>2,954</td><td>0.75 M</td><td class="pk">6.3 KB</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:0.86s;width:40px;background:var(--mint)"></span><span style="color:var(--mint)">0.696</span></td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:0.86s;width:154px;background:#5ef2b0"></span><b>72.7%</b></td></tr><tr class="a fade" style="--d:0.65s"><td><span style="color:#5ef2b0">●</span> DS-CNN compact</td><td>48×30</td><td style="text-align:left"><span class="pb" style="width:17px;background:#5ef2b0"></span>1,478</td><td>0.59 M</td><td class="pk">4.2 KB</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:0.95s;width:23px;background:var(--mint)"></span><span style="color:var(--mint)">0.406</span></td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:0.95s;width:143px;background:#5ef2b0"></span><b>67.4%</b></td></tr><tr class="a fade" style="--d:0.74s"><td><span style="color:#ff8a5c">●</span> Small DenseNet</td><td>48×30</td><td style="text-align:left"><span class="pb" style="width:32px;background:#ff8a5c"></span>2,746</td><td>1.04 M</td><td class="pk">14.1 KB</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.04s;width:44px;background:var(--mint)"></span><span style="color:var(--mint)">0.777</span></td><td style="text-align:left;white-space:nowrap"><span class="mute">not saved *</span></td></tr><tr class="a fade" style="--d:0.83s"><td><span style="color:#b07cff">●</span> TC-ResNet8</td><td>40×30</td><td style="text-align:left"><span class="pb" style="width:170px;background:#b07cff"></span>14,586</td><td>0.33 M</td><td class="pk">1.6 KB</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.13s;width:138px;background:#55556a"></span><span style="color:var(--ink)">2.41</span></td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.13s;width:153px;background:#b07cff"></span><b>72.1%</b></td></tr><tr class="a fade" style="--d:0.92s"><td><span style="color:#6a74ff">●</span> BC-ResNet-1.25</td><td>40×30</td><td style="text-align:left"><span class="pb" style="width:146px;background:#6a74ff"></span>12,507</td><td>1.46 M</td><td class="pk">23.4 KB</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.22s;width:148px;background:#55556a"></span><span style="color:var(--ink)">2.59</span></td><td style="text-align:left;white-space:nowrap"><span class="mute">not saved *</span></td></tr><tr class="a fade" style="--d:1.01s"><td><span style="color:#ff4a3d">●</span> MobileNetV2</td><td>40×30</td><td style="text-align:left"><span class="pb" style="width:169px;background:#ff4a3d"></span>14,506</td><td>0.93 M</td><td class="pk">11.7 KB</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.31s;width:150px;background:#55556a"></span><span style="color:var(--ink)">2.63</span></td><td style="text-align:left;white-space:nowrap"><span class="mute">not saved *</span></td></tr><tr class="grp a fade" style="--d:1.10s"><td colspan="7">MFCC</td></tr><tr class="a fade" style="--d:1.19s"><td><span style="color:#ffcf4a">●</span> 2-layer flux MLP</td><td>20</td><td style="text-align:left"><span class="pb" style="width:9px;background:#ffcf4a"></span>738</td><td>1.01 M</td><td class="pk">52 B</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.49s;width:20px;background:var(--mint)"></span><span style="color:var(--mint)">0.351</span></td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.49s;width:74px;background:#ffcf4a"></span><b>34.8%</b></td></tr><tr class="a fade" style="--d:1.28s"><td><span style="color:#ffcf4a">●</span> 3-layer flux MLP</td><td>20</td><td style="text-align:left"><span class="pb" style="width:14px;background:#ffcf4a"></span>1,234</td><td>1.01 M</td><td class="pk">52 B</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.58s;width:25px;background:var(--mint)"></span><span style="color:var(--mint)">0.43</span></td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.58s;width:72px;background:#ffcf4a"></span><b>34.0%</b></td></tr><tr class="a fade" style="--d:1.37s"><td><span style="color:#ffcf4a">●</span> 1D CNN</td><td>20×30</td><td style="text-align:left"><span class="pb" style="width:29px;background:#ffcf4a"></span>2,522</td><td>1.03 M</td><td class="pk">720 B</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.67s;width:37px;background:var(--mint)"></span><span style="color:var(--mint)">0.641</span></td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.67s;width:66px;background:#ffcf4a"></span><b>30.9%</b></td></tr><tr class="a fade" style="--d:1.46s"><td><span style="color:#ffcf4a">●</span> flux logistic</td><td>20</td><td style="text-align:left"><span class="pb" style="width:3px;background:#ffcf4a"></span>42</td><td>1.01 M</td><td class="pk">22 B</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.76s;width:14px;background:var(--mint)"></span><span style="color:var(--mint)">0.239</span></td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.76s;width:58px;background:#ffcf4a"></span><b>27.3%</b></td></tr><tr class="a fade" style="--d:1.55s"><td><span style="color:#ffcf4a">●</span> 2D CNN</td><td>20×30</td><td style="text-align:left"><span class="pb" style="width:69px;background:#ffcf4a"></span>5,954</td><td>1.12 M</td><td class="pk">1.8 KB</td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.85s;width:69px;background:#55556a"></span><span style="color:var(--ink)">1.22</span></td><td style="text-align:left;white-space:nowrap"><span class="pb a gx" style="--d:1.85s;width:43px;background:#ffcf4a"></span><b>20.2%</b></td></tr></table>
+  <div class="cite a fade" style="--d:1.8s">* trained in FP32, but only the quantized benchmarks were saved · est. µJ: the cost each model would have once deployed in INT8, incl. features</div>
+  <aside class="notes">The reference for everything that follows, before any quantization. FP32 recall is the starting accuracy (Small DenseNet, BC-ResNet and MobileNetV2 were trained in FP32 but only their quantized benchmarks were saved; their INT8 recalls, 73.2%, 70.6% and 74.3%, come in the quantization section). The µJ column is the planning estimate for the INT8 deployment, including features. Peak act. = peak model activation memory at int8 (the card allows 32 KB; BC-ResNet is the hungriest at 23.4 KB; DenseNet includes its concatenation buffers). The comparisons are full pipelines: features and training differ between rows. Notice the pattern: the best recalls (MobileNetV2, TC-ResNet, BC-ResNet) cost 2.4–2.6 µJ; the MFCC models are cheap but plateau near 35%.</aside>
+</section>
+
+<!-- ═════════════════════════════ 05 THE BREAK: OUR BUDGET ═════════════════════════════ -->
+<section class="slide full" data-name="05 · BREAK: our own budget" data-anim="morph">
+  <div class="bg"><img src="media/africa-night.jpg" alt="Africa at night" style="object-position:50% 45%" class="kenburns"></div>
+  <div class="shade-l"></div>
+  <div class="abs" style="left:110px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:16px;width:900px">
+    <div class="kicker a">05 · intermission · our own budget</div>
+    <div class="huge" style="font-size:300px;line-height:1;display:flex;align-items:baseline;gap:26px"><span id="morphv" class="hum">4</span><span style="font-size:130px;letter-spacing:-.03em">µJ</span></div>
+    <h2 class="a" style="--d:2.4s;font-size:96px">We set our <span class="mint">own</span> budget.</h2>
+    <div class="row a" style="--d:3.2s;gap:24px;align-items:baseline;margin-top:24px"><span class="big hum" style="font-size:120px">~600 M</span><span class="sub" style="color:var(--ink);font-size:40px">people in sub-Saharan Africa<br>live without electricity</span></div>
+  </div>
+  <div class="abs col" style="right:90px;top:90px;width:660px;gap:22px">
+    <div class="mcard a left" style="--d:.6s;padding:34px 38px;gap:12px;flex:none"><div class="glow" style="background:#8b8a98"></div>
+      <div class="label">the card's target</div>
+      <div style="font-size:48px;font-weight:800;letter-spacing:-.03em">Cortex-M4/M7<span class="mute">-class</span></div>
+      <div class="mono mute" style="font-size:24px;white-space:nowrap">emulated · counted · <b style="color:var(--ink)">4 µJ</b> per window</div>
+    </div>
+    <div class="mcard a left" style="--d:2.2s;padding:34px 38px;gap:14px;flex:none;border-color:rgba(255,207,74,.5)"><div class="glow" style="background:var(--hum)"></div>
+      <div class="label">the chip we pick</div>
+      <div style="font-size:60px;font-weight:800;letter-spacing:-.03em">Ambiq <span class="hum">Apollo3 Blue</span></div>
+      <div class="chips" style="gap:12px"><span class="chip" style="font-size:24px;padding:10px 18px">Cortex-<b>M4F</b></span><span class="chip" style="font-size:24px;padding:10px 18px"><b>48</b> MHz</span><span class="chip" style="font-size:24px;padding:10px 18px"><b>1 MB</b> flash</span><span class="chip" style="font-size:24px;padding:10px 18px"><b>384 KB</b> SRAM</span><span class="chip" style="font-size:24px;padding:10px 18px">≈ <b>6 µA/MHz</b></span></div>
+      <div class="mono" style="font-size:26px;white-space:nowrap">same budgets · <b class="mint">1 µJ</b> per window</div>
+    </div>
+    <div class="row a" style="--d:3.8s;gap:22px;align-items:center">
+      <svg viewBox="0 0 120 120" style="width:104px;height:104px" class="float"><circle cx="60" cy="60" r="56" fill="#c9c9d3"/><circle cx="60" cy="60" r="47" fill="#e6e6ee"/><text x="60" y="68" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="22" fill="#222">CR2032</text></svg>
+      <div class="sub" style="color:var(--ink);font-size:32px">one coin cell, no socket:<br><b class="hum">22,500</b> decisions a night</div>
+    </div>
+  </div>
+  <div class="credit">Africa at night: NASA GSFC / NOAA NGDC (public domain) · electricity access: IEA, Tracking SDG7 · chip: Ambiq Apollo3 Blue product page · card: capstone targets.md</div>
+  <aside class="notes">The break. The card allows 4 µJ per window on a generic Cortex-M4/M7-class microcontroller, emulated: the budgets are counted with the course profiler (16 KB int8 weights, 32 KB peak activations, 100 ms at an assumed 50 M MAC/s), not measured on a part. We tie ourselves to a real chip, the Ambiq Apollo3 Blue: Cortex-M4F at 48 MHz (96 MHz burst), 1 MB flash, 384 KB SRAM, around 6 µA/MHz, built for always-on listening. Same class, so every budget carries over, but we tighten energy to 1 µJ, 4× stricter. Why: roughly 600 million people in sub-Saharan Africa have no electricity (IEA), and that's where malaria is. The sensor runs on one coin cell in a forest, 12 hours × 1.92 s = 22,500 decisions a night. (The SparkFun Edge board that carried this chip is retired; the chip itself is still sold.)</aside>
+</section>
+
+<!-- ═════════════════════════════ 06 COMPRESSION ═════════════════════════════ -->
+<section class="slide" data-name="6 · Step 0: INT8" data-anim="bits" style="gap:40px;justify-content:center;padding:80px 110px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">06 · quantization techniques · step 0</div><h3 class="a" style="--d:.1s">INT8: <span class="mint">almost free</span></h3></div>
+    <div class="col a" style="--d:.3s;gap:12px;align-items:flex-end"><div class="bits" id="bitsrow"></div><div class="mono" style="font-size:28px"><span id="bitsn" class="hum">32</span> bits per number</div></div>
+  </div>
+  <div class="bars" id="int8bars"></div>
+  <div class="row a" style="--d:2.6s;gap:24px;justify-content:center;align-items:baseline"><span class="big mint" style="font-size:130px">&lt; 1 pt</span><span class="sub" style="color:var(--ink)">of recall lost. This INT8 cost is<br>our <b class="hum">starting point</b> for every cut.</span></div>
+  <aside class="notes">Post-training quantization: train in float, then snap trained weights and activations to INT8 (calibrated on training windows). Original run 25.0% → 24.3% at 1.358 µJ per window; wide DS-CNN 72.7% → 72.03% at 0.696 µJ; two-layer MFCC MLP 34.8% → 34.6% at 0.351 µJ. Each model lost less than one percentage point. 4× fewer bytes than float, and the card requires INT8 anyway, so these INT8 energies are the starting cost for every comparison that follows.</aside>
+</section>
+
+<section class="slide" data-name="6 · Prune" data-anim="prune" style="gap:22px;padding:66px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">MobileNetV2 · INT8 · step 1</div><h3 class="a" style="--d:.1s">Remove <span class="mint">channels</span> or zero <span class="blood">weights</span>?</h3></div>
+  </div>
+  <canvas id="prunecv" width="1720" height="420" style="width:1720px;height:420px"></canvas>
+  <div class="row" style="gap:60px;align-items:flex-start">
+    <div class="stat2 grow a" style="--d:3.4s">
+      <div class="row"><span class="k">energy</span><span class="v">2.63 → <span class="mint">1.52 µJ</span></span><span class="chip ok"><b>−42%</b></span></div>
+      <div class="row"><span class="k">recall</span><span class="v">74.3 → 71.3%</span><span class="chip">−3.0 pts</span></div>
+      <div class="row"><span class="k">MACs</span><span class="v">931 k → <span class="mint">695 k</span></span></div>
+    </div>
+    <div class="stat2 grow a" style="--d:3.8s">
+      <div class="row"><span class="k">energy</span><span class="v">2.63 → 1.58 µJ</span><span class="chip"><b>−40%</b></span></div>
+      <div class="row"><span class="k">recall</span><span class="v">74.3 → <span class="blood">67.8%</span></span><span class="chip bad"><b>−6.5 pts</b></span></div>
+      <div class="row"><span class="k">MACs</span><span class="v">931 k → <span class="blood">931 k</span></span></div>
+    </div>
+  </div>
+  <div class="row a" style="--d:4.4s;gap:18px;justify-content:center"><span class="chip">Small DenseNet, growth 4 → 2: <b>0.777 → 0.458 µJ</b> (−41%) · recall <b>73.16 → 60.51%</b></span></div>
+  <aside class="notes">Structured channel pruning removes whole channels: the network is physically smaller. MobileNetV2 to a 60% parameter target, fine-tuned with distillation: recall 74.3% → 71.3% (−3.0), energy 2.63 → 1.52 µJ (−42%), MACs 931,056 → 694,930. Unstructured magnitude pruning keeps the shapes and zeroes 75% of the weights; with indexed sparse storage the projected energy falls 40% (to 1.58 µJ) but recall falls 6.5 points (67.8%) and the MACs stay at 931,056 because execution stays dense. Channels win: more energy saved, more recall kept. Same idea on Small DenseNet (4 → 2 new channels per layer): 0.777 → 0.458 µJ (−41%) but a bigger recall drop, 73.16% → 60.51% (INT8 PTQ).</aside>
+</section>
+
+<section class="slide" data-name="6 · Win recall back" style="gap:30px;padding:70px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">step 2 · recover recall</div><h3 class="a" style="--d:.1s">Win recall back, <span class="hum">same energy</span></h3></div>
+  </div>
+  <div class="row grow" style="gap:40px;align-items:stretch">
+    <div class="mcard a left" style="--d:.2s;gap:22px"><div class="glow" style="background:var(--mint)"></div>
+      <div class="label">knowledge distillation · compact DS-CNN</div>
+      <svg viewBox="0 0 760 210" style="width:100%;height:210px">
+        <rect x="20" y="20" width="230" height="170" rx="24" fill="#13392f" stroke="var(--mint)" stroke-width="4"/>
+        <text x="135" y="100" text-anchor="middle" fill="#f2efe6" font-family="Bricolage Grotesque" font-weight="800" font-size="40">teacher</text>
+        <text x="135" y="142" text-anchor="middle" fill="#8b8a98" font-family="JetBrains Mono" font-size="24">wide · 2,954</text>
+        <rect x="560" y="55" width="160" height="110" rx="20" fill="#13392f" stroke="var(--mint)" stroke-width="4"/>
+        <text x="640" y="110" text-anchor="middle" fill="#f2efe6" font-family="Bricolage Grotesque" font-weight="800" font-size="36">student</text>
+        <text x="640" y="146" text-anchor="middle" fill="#8b8a98" font-family="JetBrains Mono" font-size="22">1,478 B</text>
+        <path id="kdpath" d="M250 105 C 360 40, 450 170, 560 110" fill="none" stroke="#2f2f44" stroke-width="4" stroke-dasharray="8 8"/>
+        <g fill="#5ef2b0"><circle r="9"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#kdpath"/></animateMotion></circle><circle r="9"><animateMotion dur="1.6s" begin="-.55s" repeatCount="indefinite"><mpath href="#kdpath"/></animateMotion></circle><circle r="9"><animateMotion dur="1.6s" begin="-1.1s" repeatCount="indefinite"><mpath href="#kdpath"/></animateMotion></circle></g>
+      </svg>
+      <div style="height:64px;border-radius:14px;background:#15151f;overflow:hidden;display:flex"><div class="a gx" style="--d:.8s;width:67.29%;background:#3d6e5e"></div><div class="a gx" style="--d:1.8s;width:3.5%;background:var(--mint);box-shadow:0 0 24px var(--mint)"></div></div>
+      <div class="row" style="justify-content:space-between;align-items:baseline"><span class="big" style="font-size:96px"><span class="mute" style="font-size:56px">67.29 →</span> <span class="mint count" data-to="70.79" data-dec="2" data-suf="%" data-delay="1800"></span></span><span class="chip ok"><b>0.406 µJ</b> · unchanged</span></div>
+      <div class="cite">the teacher only costs training time · 3 seeds</div>
+    </div>
+    <div class="mcard a left" style="--d:.6s;gap:22px"><div class="glow" style="background:var(--hum)"></div>
+      <div class="label">quantization-aware training · INT8</div>
+      <div class="col" style="gap:14px;margin-top:8px">
+        <div class="row" style="justify-content:space-between"><span style="font-size:36px;font-weight:800">Pruned DenseNet</span><span class="chip ok"><b>0.458 µJ</b> · unchanged</span></div>
+        <div style="height:64px;border-radius:14px;background:#15151f;overflow:hidden;display:flex"><div class="a gx" style="--d:1.2s;width:72.57%;background:#7a6630"></div><div class="a gx" style="--d:2.2s;width:6.14%;background:var(--hum);box-shadow:0 0 24px var(--hum)"></div></div>
+        <div class="row" style="justify-content:space-between;align-items:baseline"><span class="big" style="font-size:96px"><span class="mute" style="font-size:56px">72.57 →</span> <span class="hum count" data-to="78.71" data-dec="2" data-suf="%" data-delay="2200"></span></span><span class="cite">PTQ → +3 QAT epochs · 1 seed</span></div>
+      </div>
+      <div class="col" style="gap:10px;margin-top:auto;border-top:1.5px solid var(--line);padding-top:22px">
+        <div class="row" style="justify-content:space-between"><span style="font-size:30px;font-weight:700">wide DS-CNN, matched schedule</span><span class="mono" style="font-size:30px">72.67 → <b>72.48%</b></span></div>
+        <div class="cite">same epochs, QAT alone adds nothing · 0.696 µJ</div>
+      </div>
+    </div>
+  </div>
+  <div class="cite a fade" style="--d:2.8s;text-align:center">with the validation threshold carried into test: DenseNet PTQ 54.35% at 0.159% false alarms · QAT 51.15% at 0.095%</div>
+  <aside class="notes">Neither of these changes the inference cost. Distillation: going wide → compact DS-CNN cut INT8 energy 42% (0.696 → 0.406 µJ) but recall fell to 67.29%. Training the compact model against the wide one as a teacher brought it to 70.79% at the same 0.406 µJ, 1,478 weight bytes, 589,644 total MACs; the teacher is only used during training. QAT: with matched fine-tuning, wide DS-CNN reached 72.67% with PTQ and 72.48% with QAT, both at 0.696 µJ, so QAT itself is not magic. The single-seed pruned DenseNet trial went from 72.57% (same-start PTQ) to 78.71% after three extra QAT epochs, both at 0.458 µJ. Caveat: when each model carries its validation threshold into test, DenseNet PTQ gives 54.35% recall at 0.159% false alarms and QAT 51.15% at 0.095%.</aside>
+</section>
+
+<section class="slide" data-name="6 · Pack 4-bit weights" style="gap:24px;padding:66px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">MobileNetV2 · step 3</div><h3 class="a" style="--d:.1s">Pack <span class="hum">4-bit</span> weights</h3></div>
+    <div class="chips a" style="--d:.2s"><span class="chip"><span class="hum">■</span> energy µJ</span><span class="chip"><span class="mint">●</span> recall</span></div>
+  </div>
+  <svg id="packsvg" viewBox="0 0 1720 620" class="grow" style="width:100%"></svg>
+  <div class="row a" style="--d:3.6s;gap:30px;justify-content:center;align-items:baseline"><span class="big mint" style="font-size:120px">−63%</span><span class="sub" style="color:var(--ink)">energy, recall <b>74.3 → 74.0%</b></span></div>
+  <aside class="notes">At the same pruned MobileNetV2 shape, mixed 4/8-bit weight QAT: weight storage falls from 8,097 to 4,607 bytes, energy another 37% (1.52 → 0.96 µJ) at the same 694,930 MACs, and recall goes from 71.3% to 74.0%. Across both steps: 2.63 → 0.96 µJ, about 63% less energy, with recall 74.3% → 74.0%. Caveats: recall evaluated in ONNX Runtime INT8; the energy projection assumes packed weight reads; the mixed-width run had extra fine-tuning and different export settings.</aside>
+</section>
+
+<section class="slide" data-name="6 · Fewer bits, little saved" data-anim="mbits" style="gap:30px;padding:70px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">2-layer MFCC MLP · Brevitas &amp; HGQ2 · 3 seeds</div><h3 class="a" style="--d:.1s">Fewer bits, <span class="night">little saved</span></h3></div>
+  </div>
+  <div class="row a" style="--d:.2s;gap:16px;flex-wrap:wrap" id="mbchips"></div>
+  <div class="row a" style="--d:.3s;gap:80px;align-items:flex-end;margin-top:10px">
+    <div class="col" style="gap:4px"><div class="label">config</div><div id="mbname" style="font-size:72px;font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap">INT8</div></div>
+    <div class="col" style="gap:4px"><div class="label">recall</div><div id="mbrec" class="big" style="font-size:120px">34.6%</div></div>
+    <div class="col" style="gap:4px"><div class="label">µJ / window</div><div id="mbe" class="big hum" style="font-size:120px">0.351</div></div>
+  </div>
+  <div class="col a" style="--d:.5s;gap:12px">
+    <div style="height:110px;display:flex;border-radius:18px;overflow:hidden;background:#15151f">
+      <div style="width:58%;background:var(--night);display:flex;align-items:center;padding-left:28px;font-size:38px;font-weight:800">frontend · 0.232</div>
+      <div id="mbrest" style="width:29.75%;background:repeating-linear-gradient(45deg,var(--hum) 0 14px,#8a6c1f 14px 28px);transition:width .7s cubic-bezier(.3,1.3,.5,1)"></div>
+    </div>
+    <div class="row" style="justify-content:space-between"><span class="cite">0</span><span class="cite">0.4 µJ</span></div>
+  </div>
+  <div class="row a" style="--d:.8s;gap:22px;justify-content:center"><span class="chip bad">4 bits in the <b>first layer</b>: recall collapses</span><span class="chip">the <b>frontend</b> never shrinks</span></div>
+  <aside class="notes">The slide cycles through every precision we tried on the MFCC MLP (projected µJ). Brevitas: uniform 8-bit QAT 34.0% at 0.356; 6-bit 33.3% at 0.325 (about 9% less); 4-bit 0.297 (17% less) but recall collapses to 10.5%. First layer 8 bits + second 4 bits: 33.7% at 0.351 (1% less). 4 bits in the first layer: 11.5% at 0.302. The first layer is the sensitive one. HGQ2 learns the widths: vs static INT8 (34.6% at 0.351), the light penalty reached 34.3% at 0.346 (1% less), the strong one 33.7% at 0.342 (3% less) even though it cut classifier bit-operations by about 38%. Why so little? The same MFCC frontend costs about 0.232 µJ in arithmetic alone, about two-thirds of the window, and no bit-width touches it.</aside>
+</section>
+
+<!-- ═════════════════════════════ 07 RESULTS ═════════════════════════════ -->
+<section class="slide" data-name="7 · Two cuts" data-anim="cuts" style="gap:22px;padding:66px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">07 · results · 77 INT8-or-lower evaluations</div><h3 class="a" style="--d:.1s" id="cutsh">Cut 1 · <span class="blood">4 µJ</span>: <span class="mint">77 / 77</span> pass</h3></div>
+    <div class="row a" style="--d:.2s;gap:24px"><span class="label" style="width:130px;text-align:right;white-space:nowrap">≤ 4 µJ</span><span class="label" style="width:130px;text-align:right;color:var(--mint);white-space:nowrap">≤ 1 µJ</span></div>
+  </div>
+  <div class="col cuts" id="cutsbox" style="gap:16px"></div>
+  <div class="row" style="gap:20px;justify-content:center;opacity:0;transition:opacity .6s" id="cutsnote"><span class="chip" style="border-color:var(--hum)"><span class="hum">◎</span> out: 32-band Base CNN + INT8 QAT · <b>75.03%</b> at <b>1.05 µJ</b>, the 2nd-best recall</span></div>
+  <aside class="notes">Every evaluation in the deployment ranking already fits the card's counted limits (16 KiB weights, 32 KiB peak activations, 100 ms at 50 MMAC/s). Cut 1, the card's 4 µJ: the most expensive is 2.63 µJ, so all 77 of 77 pass. Cut 2, our 1 µJ: 51 of 77 remain; the dots that fall are the ones above 1 µJ. The cost of the tighter target: the 32-band Base CNN with INT8 QAT reaches 75.03% recall, the second-highest in the whole ranking, but at 1.05 µJ it drops out. Per family (4 µJ → 1 µJ): log-mel 2D CNN 23 → 13, DS-CNN 7 → 7, Small DenseNet 4 → 4, TC-ResNet8 5 → 2, BC-ResNet 9 → 3, MobileNetV2 9 → 4, MFCC 20 → 18.</aside>
+</section>
+
+<section class="slide" data-name="7 · Pareto frontier" data-anim="pareto" style="gap:14px;padding:60px 100px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div class="col" style="gap:10px"><div class="kicker a">all 77 evaluations · INT8 or lower</div><h3 class="a" style="--d:.1s;white-space:nowrap">The <span class="mint">Pareto</span> frontier</h3></div>
+    <div class="cite a fade" style="--d:.2s">hover a dot for its configuration</div>
+  </div>
+  <svg id="parsvg" viewBox="0 0 1720 760" class="grow" style="width:100%"></svg>
+  <div class="chips a" style="--d:.3s;justify-content:center;gap:12px" id="parlegend"></div>
+  <aside class="notes">x: estimated energy per window (log scale), y: pooled test recall at the 1% false-alarm benchmark. Hollow dots are projected costs (packed or simulated fits), filled are counted. All 77 sit under the card's 4 µJ. Then our 1 µJ wall slides in and the 26 points to its right fade. A configuration is on the frontier when nothing else gets at least as much recall for at most as much energy. Seven points, the same at both ceilings: Base CNN with 25% of filters (22.4% at 0.170 µJ), MFCC flux logistic QAT (28.7%, 0.239), flux MLP 6-bit QAT (33.3%, 0.325), flux MLP INT8 (34.6%, 0.351), half-width Base CNN (59.7%, 0.360), distilled compact DS-CNN (70.79%, 0.406), pruned DenseNet INT8 QAT (78.71%, 0.458). From half-width Base CNN to compact DS-CNN: +0.046 µJ buys +11.09 points; to pruned DenseNet: +0.052 µJ buys +7.92 more.</aside>
+</section>
+
+<section class="slide" data-name="7 · The finalists" style="flex-direction:row;gap:44px;align-items:stretch;padding:80px 100px">
+  <div class="mcard a left" style="--d:.1s;gap:20px"><div class="glow" style="background:var(--hum)"></div>
+    <div class="label">highest recall · nominal benchmark</div>
+    <h3 style="font-size:66px">Pruned <span class="hum">DenseNet</span></h3><div class="mono mute" style="font-size:28px">growth 2 · INT8 QAT · 1 seed</div>
+    <div class="row" style="gap:36px;align-items:center">
+      <div class="gauge" style="padding:0;background:none;border:0"><svg viewBox="0 0 280 280" style="width:250px;height:250px"><circle cx="140" cy="140" r="120" fill="none" stroke="#1d1d29" stroke-width="24"/><circle class="ring arc" cx="140" cy="140" r="120" fill="none" stroke="var(--hum)" stroke-width="24" stroke-linecap="round" stroke-dasharray="754" stroke-dashoffset="161" style="--d:.5s"/><text x="140" y="158" text-anchor="middle" font-size="56" font-weight="800" fill="#f2efe6" font-family="Bricolage Grotesque">78.7%</text></svg></div>
+      <div class="col" style="gap:8px"><div class="big hum" style="font-size:110px"><span class="count" data-to="0.458" data-dec="3" data-delay="600"></span></div><div class="label">µJ per window</div></div>
+    </div>
+    <div class="chips"><span class="chip"><b>1,360 B</b> weights</span><span class="chip"><b>9.8 KB</b> peak act.</span><span class="chip"><b>14.4</b> ms</span></div>
+    <div class="cite" style="margin-top:auto">validation threshold carried to test: <b style="color:var(--ink)">51.15%</b> at 0.095% false alarms</div>
+  </div>
+  <div class="mcard a left" style="--d:.5s;gap:20px"><div class="glow" style="background:var(--mint)"></div>
+    <div class="label">lower energy · 3 seeds</div>
+    <h3 style="font-size:66px">Compact <span class="mint">DS-CNN</span></h3><div class="mono mute" style="font-size:28px">distilled · INT8 PTQ · 3 seeds</div>
+    <div class="row" style="gap:36px;align-items:center">
+      <div class="gauge" style="padding:0;background:none;border:0"><svg viewBox="0 0 280 280" style="width:250px;height:250px"><circle cx="140" cy="140" r="120" fill="none" stroke="#1d1d29" stroke-width="24"/><circle class="ring arc" cx="140" cy="140" r="120" fill="none" stroke="var(--mint)" stroke-width="24" stroke-linecap="round" stroke-dasharray="754" stroke-dashoffset="220" style="--d:.9s"/><text x="140" y="158" text-anchor="middle" font-size="56" font-weight="800" fill="#f2efe6" font-family="Bricolage Grotesque">70.8%</text></svg></div>
+      <div class="col" style="gap:8px"><div class="big mint" style="font-size:110px"><span class="count" data-to="0.406" data-dec="3" data-delay="1000"></span></div><div class="label">µJ per window</div></div>
+    </div>
+    <div class="chips"><span class="chip"><b>1,478 B</b> weights</span><span class="chip"><b>4.2 KB</b> peak act.</span><span class="chip"><b>11.8</b> ms</span></div>
+    <div class="cite" style="margin-top:auto">threshold carried to test: supervised PTQ <b style="color:var(--ink)">53.76%</b> at 0.25% FA · QAT <b style="color:var(--ink)">57.64%</b> at 0.127% (1 seed)</div>
+  </div>
+  <aside class="notes">Lead with the pruned DenseNet on the nominal benchmark: 78.71% at 0.458 µJ, the strongest result we have, with lots of room under 1 µJ (1,360 weight bytes, 10,080 B peak activations, 14.35 ms at 50 MMAC/s). It is a single-seed follow-up; with the validation threshold carried into test it gives 51.15% recall at 0.095% false alarms. When the threshold must carry over to unseen recordings, the compact DS-CNN is the safer pick: 3 seeds, 70.79% (distilled) at 0.406 µJ (1,478 B, 4,320 B peak, 11.79 ms). With a transferred threshold the supervised INT8 PTQ student reaches 53.76% at 0.25% false alarms (the distilled one 50.32% at 0.14%), and the single-seed INT8 QAT run 57.64% at 0.127%, the highest transferred-threshold recall under 1 µJ and 1% false alarms. Both fit the Apollo3 Blue with room to spare.</aside>
+</section>
+
+<!-- ═════════════════════════════ END ═════════════════════════════ -->
+<section class="slide title" data-name="Thanks" data-anim="fly" style="gap:26px">
+  <div class="flyzone" data-n="3"></div>
+  <div class="kicker a">Small Doctor · what we learned</div>
+  <div class="row" style="gap:24px;align-items:stretch">
+    <div class="tile a pop" style="--d:.2s;flex:1"><div class="tv hum">150 Hz</div><div class="tn">listen above the rumble</div><div class="ts">the training "mosquito" was the rig</div></div>
+    <div class="tile a pop" style="--d:.4s;flex:1"><div class="tv mint">channels</div><div class="tn">prune whole channels, pack bits</div><div class="ts">MobileNetV2 2.63 → 0.96 µJ</div></div>
+    <div class="tile a pop" style="--d:.6s;flex:1"><div class="tv blood">0.46 µJ</div><div class="tn">small nets + QAT win</div><div class="ts">pruned DenseNet 78.7%</div></div>
+  </div>
+  <h1 class="a" style="--d:.8s;font-size:210px">Thank <span class="hum">you</span></h1>
+  <div class="cite a fade" style="--d:1.1s;line-height:1.6;max-width:1680px;font-size:20px">
+    Data: Kiskin et al., HumBugDB, NeurIPS 2021 (CC BY 4.0) · Course: AIMS Edge ML for Science · Stats: WHO World Malaria Report 2024; IEA Tracking SDG7; Our World in Data<br>
+    Models: Huang et al. 2017 (DenseNet) · Sandler et al. 2018 (MobileNetV2) · Kim et al. 2021 (BC-ResNet) · Choi et al. 2019 (TC-ResNet) · Hinton et al. 2015 (distillation) · Brevitas · HGQ2 · Horowitz ISSCC 2014<br>
+    Sounds: HumBugDB clips (CC BY 4.0) · Photos/video (Wikimedia Commons): NASA GSFC / NOAA NGDC (public domain) · Subhashish Panigrahi (CC BY-SA 3.0) · Pristurus (CC BY-SA 3.0)
+  </div>
+  <aside class="notes">Three things to remember. (1) Listen above 150 Hz: the low rumble in the training data was the recording rig. (2) Weights are the energy: remove whole channels and pack fewer bits (MobileNetV2 2.63 → 0.96 µJ at the same recall). (3) Under our 1 µJ budget, small architectures with QAT do best: pruned DenseNet 78.71% at 0.458 µJ (single seed); compact DS-CNN 70.79% at 0.406 µJ over three seeds.</aside>
+</section>
+
+</div></div>
+
+<div id="ov"></div>
+<div id="notes"></div>
+<div id="bar"></div>
+<div id="count"></div>
+<div id="toast"></div>
+<div id="nav">
+  <button data-a="prev">←</button><button data-a="ov">Overview (O)</button><button data-a="notes">Notes (N)</button><button data-a="hum">Hum (H)</button><button data-a="fs">Fullscreen (F)</button><button data-a="next">→</button>
+</div>
+<input type="file" id="picker" accept="image/*,video/*" hidden>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  let cur = 0;
+  const $ = (s, r=document) => r.querySelector(s);
+  const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+  const NS = 'http://www.w3.org/2000/svg';
+  const fmt = (v, dec=0) => v.toLocaleString('en-US', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+
+  /* ---------- scale stage ---------- */
+  function fit(){ const s = Math.min(innerWidth/1920, innerHeight/1080); stage.style.transform = `translate(-50%,-50%) scale(${s})`; }
+  addEventListener('resize', fit); fit();
+
+  /* ---------- toast ---------- */
+  const toastEl = $('#toast'); let tt;
+  function toast(m){ toastEl.textContent=m; toastEl.style.opacity=1; clearTimeout(tt); tt=setTimeout(()=>toastEl.style.opacity=0,1800); }
+
+  /* ---------- mosquito sprite ---------- */
+  const MOZ = `<svg class="mozzie" viewBox="0 0 120 72"><g stroke="#cbbf9e" stroke-width="1.6" fill="none" stroke-linecap="round">
+    <path d="M40 40 L26 58 L18 70"/><path d="M48 41 L44 60 L40 72"/><path d="M56 41 L66 60 L74 71"/>
+    <path d="M40 36 L24 22 L10 20"/><path d="M50 35 L56 18 L66 10"/><path d="M82 36 L112 40"/>
+  </g>
+  <ellipse cx="54" cy="38" rx="30" ry="5" fill="#8f826a" transform="rotate(-8 54 38)"/>
+  <ellipse cx="80" cy="35" rx="7" ry="7" fill="#6c614f"/><circle cx="85" cy="34" r="3.5" fill="#2a4a3a"/>
+  <path d="M86 34 L108 30 M86 36 L106 38" stroke="#b5a88a" stroke-width="1.2"/>
+  <g class="wing"><ellipse cx="46" cy="22" rx="26" ry="7" fill="rgba(220,230,255,.35)" stroke="rgba(255,255,255,.5)" transform="rotate(-18 46 30)"/></g>
+  </svg>`;
+
+  /* ---------- hum synth (WebAudio) ---------- */
+  let actx=null, humNodes=null;
+  function humOn(){
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const g = actx.createGain(); g.gain.value = 0; g.connect(actx.destination);
+    const bp = actx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=700; bp.Q.value=.7; bp.connect(g);
+    const o1 = actx.createOscillator(); o1.type='sawtooth'; o1.frequency.value=480;
+    const o2 = actx.createOscillator(); o2.type='triangle'; o2.frequency.value=962;
+    const g2 = actx.createGain(); g2.gain.value=.35; o2.connect(g2); g2.connect(bp); o1.connect(bp);
+    const lfo = actx.createOscillator(); lfo.frequency.value=3.1; const lg = actx.createGain(); lg.gain.value=14; lfo.connect(lg); lg.connect(o1.frequency);
+    const lfo2 = actx.createOscillator(); lfo2.frequency.value=.7; const lg2 = actx.createGain(); lg2.gain.value=.05; lfo2.connect(lg2); lg2.connect(g.gain);
+    [o1,o2,lfo,lfo2].forEach(o=>o.start());
+    g.gain.linearRampToValueAtTime(.09, actx.currentTime+.4);
+    humNodes = {g, osc:[o1,o2,lfo,lfo2]};
+    document.body.classList.add('humming');
+  }
+  function humOff(){
+    if (!humNodes) return;
+    const {g, osc} = humNodes; humNodes=null;
+    g.gain.cancelScheduledValues(actx.currentTime); g.gain.setValueAtTime(g.gain.value, actx.currentTime); g.gain.linearRampToValueAtTime(0, actx.currentTime+.3);
+    setTimeout(()=>osc.forEach(o=>{try{o.stop()}catch(e){}}), 400);
+    document.body.classList.remove('humming');
+  }
+  function humToggle(){ if (!humNodes && typeof stopAudio==='function') stopAudio(); humNodes ? humOff() : humOn(); toast(humNodes ? 'hum: ~480 Hz + harmonic' : 'hum off'); }
+  $$('[data-hum]').forEach(b=>b.onclick=humToggle);
+
+  /* ---------- ambient dust ---------- */
+  (function ambient(){
+    const c = $('#ambient'), x = c.getContext('2d');
+    const P = Array.from({length:70}, () => ({x:Math.random()*1920, y:Math.random()*1080, r:Math.random()*1.8+.3, vx:(Math.random()-.5)*.15, vy:-Math.random()*.2-.03, a:Math.random()*.5+.1}));
+    (function loop(){
+      x.clearRect(0,0,1920,1080);
+      for (const p of P){ p.x+=p.vx; p.y+=p.vy; if(p.y<-5){p.y=1085;p.x=Math.random()*1920}
+        x.beginPath(); x.arc(p.x,p.y,p.r,0,7); x.fillStyle=`rgba(255,220,160,${p.a})`; x.fill(); }
+      requestAnimationFrame(loop);
+    })();
+  })();
+
+  /* ---------- per-slide animation registry ---------- */
+  const ANIMS = {};
+  const raf = fn => { let on=true; (function l(t){ if(!on) return; fn(t); requestAnimationFrame(l); })(performance.now()); return () => on=false; };
+
+  ANIMS.fly = s => {
+    const z = $('.flyzone', s); z.innerHTML='';
+    const n = +z.dataset.n || 4;
+    const M = Array.from({length:n}, (_,i) => { z.insertAdjacentHTML('beforeend', MOZ); const el=z.lastElementChild;
+      return {el, ax:600+Math.random()*500, ay:200+Math.random()*180, fx:.13+Math.random()*.12, fy:.21+Math.random()*.15, px:Math.random()*6, py:Math.random()*6, cx:900+Math.random()*700, cy:330+Math.random()*250, s:.7+Math.random()*.8, lx:0, ly:0}; });
+    return raf(t => { t/=1000;
+      for (const m of M){
+        const x = m.cx + Math.sin(t*m.fx*2+m.px)*m.ax*.6 + Math.sin(t*1.7+m.py)*30, y = m.cy + Math.sin(t*m.fy*2+m.py)*m.ay*.6 + Math.cos(t*2.3+m.px)*20;
+        const dx=x-m.lx; m.lx=x; m.ly=y;
+        m.el.style.transform = `translate(${x}px,${y}px) scale(${dx<0?-m.s:m.s},${m.s})`;
+      }
+    });
+  };
+
+  ANIMS.dots95 = s => {
+    const g = $('#dots95'); g.innerHTML = '<i></i>'.repeat(100);
+    const d = $$('i', g); const T = [];
+    for (let k=0;k<95;k++) T.push(setTimeout(()=>d[k].classList.add('on'), 300+k*16));
+    // 76% of 95 ≈ 72 dots turn yellow
+    for (let k=0;k<72;k++) T.push(setTimeout(()=>{d[k].classList.remove('on'); d[k].classList.add('on2');}, 2400+k*14));
+    return () => T.forEach(clearTimeout);
+  };
+
+  ANIMS.prev = s => {
+    const A = $('#prevA'), B = $('#prevB'); A.innerHTML = B.innerHTML = '<i></i>'.repeat(100);
+    const a = $$('i',A), b = $$('i',B); const T=[];
+    const ord = [...Array(100).keys()].sort(()=>Math.random()-.5);
+    ord.slice(0,42).forEach((k,j)=>T.push(setTimeout(()=>a[k].classList.add('on2'), 200+j*25)));
+    [37, 81].forEach((k,j)=>T.push(setTimeout(()=>b[k].classList.add('on'), 1400+j*400)));
+    return () => T.forEach(clearTimeout);
+  };
+
+  ANIMS.talk15 = s => {
+    const c = $('#ring15'), t = $('#ring15t'), k = $('#kids15');
+    k.innerHTML = Array.from({length:12}, () => `<svg width="34" height="56" viewBox="0 0 34 56" style="opacity:.12;transition:opacity .25s,transform .25s"><circle cx="17" cy="10" r="9" fill="var(--blood)"/><path d="M3 56 Q3 23 17 23 Q31 23 31 56Z" fill="var(--blood)"/></svg>`).join('');
+    const kids = [...k.children]; const t0 = performance.now() + 300;
+    return raf(now => { const p = Math.max(0, Math.min(1, (now - t0) / 3000)), e = 1 - Math.pow(1 - p, 2);
+      c.setAttribute('stroke-dashoffset', 1696 * (1 - e)); t.textContent = Math.round(15 * e);
+      kids.forEach((el, i) => { const on = e * 12 >= i + 1 - 1e-6; el.style.opacity = on ? 1 : .12; el.style.transform = on ? 'none' : 'translateY(6px)'; }); });
+  };
+
+  /* forest deployment: three sensors, one night, one hotspot, one spray */
+  let forestBuilt = false;
+  function buildForest(){
+    if (forestBuilt) return; forestBuilt = true;
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let st = ''; for (let i = 0; i < 70; i++) st += `<circle cx="${rnd()*1760}" cy="${rnd()*330}" r="${(rnd()*1.6+.4).toFixed(1)}" opacity="${(rnd()*.6+.2).toFixed(2)}"><animate attributeName="opacity" values=".15;.9;.15" dur="${(2+rnd()*4).toFixed(1)}s" begin="-${(rnd()*4).toFixed(1)}s" repeatCount="indefinite"/></circle>`;
+    $('#fstars').innerHTML = st;
+    const pine = (x, base, hgt, w, col) => { let d = ''; const n = 3; for (let j = 0; j < n; j++){ const top = base - hgt + j*hgt*.24, bot = base - hgt*.55 + j*hgt*.2, ww = w*(.55 + j*.25); d += `M${x} ${top} L${x-ww} ${bot} L${x+ww} ${bot}Z`; }
+      return `<g class="tree" style="animation-duration:${(3.5+rnd()*3).toFixed(2)}s;animation-delay:-${(rnd()*4).toFixed(2)}s"><rect x="${x-w*.08}" y="${base-hgt*.2}" width="${w*.16}" height="${hgt*.2}" fill="${col}"/><path d="${d}" fill="${col}"/></g>`; };
+    let tr = '';
+    for (let x = -40; x < 1800; x += 70 + rnd()*40) tr += pine(x, 610, 260 + rnd()*120, 60 + rnd()*20, '#0d1a18');
+    for (let x = -20; x < 1800; x += 120 + rnd()*80) tr += pine(x, 620, 330 + rnd()*140, 80 + rnd()*30, '#10261f');
+    $('#ftrees').innerHTML = tr;
+    let ff = ''; for (let i = 0; i < 28; i++){ const fx = rnd()*1760, fy = 380 + rnd()*210;
+      ff += `<circle cx="${fx.toFixed(0)}" cy="${fy.toFixed(0)}" r="4" fill="#fff3a0" style="filter:drop-shadow(0 0 6px #ffe066)"><animate attributeName="opacity" values="0;1;0" dur="${(2+rnd()*3).toFixed(1)}s" begin="-${(rnd()*3).toFixed(1)}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;${(rnd()*30-15).toFixed(0)} ${(-rnd()*24).toFixed(0)};0 0" dur="${(4+rnd()*4).toFixed(1)}s" repeatCount="indefinite"/></circle>`; }
+    $('#ffire').innerHTML = ff;
+    const S = [['A', 380], ['B', 900], ['C', 1420]]; let sn = '';
+    S.forEach(([L, x]) => { sn += `<rect x="${x-14}" y="330" width="28" height="290" fill="#1d2b24"/>
+      <rect x="${x-34}" y="440" width="68" height="44" rx="10" fill="#e8e6f0"/><rect x="${x-34}" y="452" width="68" height="6" fill="#9a98a8"/>
+      <circle cx="${x+20}" cy="472" r="6" fill="#5ef2b0" class="pulse"/><circle cx="${x-18}" cy="472" r="3" fill="#333"/><circle cx="${x-8}" cy="472" r="3" fill="#333"/>
+      <g fill="none" stroke="#5ef2b0" stroke-width="3"><circle cx="${x}" cy="462" r="40" opacity="0"><animate attributeName="r" values="40;200" dur="2.5s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="2.5s" repeatCount="indefinite"/></circle></g>
+      <text x="${x}" y="395" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="48" fill="#f2efe6" stroke="#0b0b12" stroke-width="8" paint-order="stroke">${L} · <tspan id="fz${L}">0</tspan></text>`; });
+    $('#fsensors').innerHTML = sn;
+    const body = MOZ.replace('<svg class="mozzie" viewBox="0 0 120 72">','').replace('</svg>','');
+    const paths = ['M820 300 C 900 220, 1010 300, 960 360 S 800 380, 820 300', 'M980 420 C 1100 380, 1080 540, 990 520 S 900 430, 980 420', 'M760 420 C 700 330, 860 300, 880 380 S 800 520, 760 420', 'M880 260 C 980 180, 1060 240, 1000 300 S 860 320, 880 260', 'M330 300 C 420 240, 470 360, 400 380 S 280 360, 330 300', 'M1480 300 C 1560 260, 1580 380, 1490 380 S 1400 330, 1480 300'];
+    $('#fflies').innerHTML = paths.map((d, i) => `<g><g transform="scale(.5) translate(-60,-36)">${body}</g><animateMotion dur="${4+i*.9}s" repeatCount="indefinite" rotate="auto" path="${d}"/></g>`).join('');
+    let ms = ''; for (let i = 0; i < 46; i++){ const a = rnd()*6.283, rr = Math.sqrt(rnd()); const mx = 900 + Math.cos(a)*rr*330, my = 440 + Math.sin(a)*rr*190, r0 = 40 + rnd()*50;
+      ms += `<circle cx="${mx.toFixed(0)}" cy="${my.toFixed(0)}" data-x="${mx.toFixed(0)}" data-r="${r0.toFixed(0)}" r="${r0.toFixed(0)}" fill="#d9f2e6" style="opacity:0"/>`; }
+    $('#fmist').innerHTML = ms;
+  }
+  const mix = (a, b, t) => { const pa = a.match(/\w\w/g).map(v=>parseInt(v,16)), pb = b.match(/\w\w/g).map(v=>parseInt(v,16)); return '#' + pa.map((v,i)=>Math.round(v+(pb[i]-v)*t).toString(16).padStart(2,'0')).join(''); };
+  ANIMS.forest = s => {
+    buildForest();
+    const ticks = $('#fticks'); ticks.innerHTML = ''; $('#fbursts').innerHTML = '';
+    const cur = $('#ftl'), card = $('#fcard'), hot = $('#fhot'), moon = $('#fmoon'), clock = $('#fclock'), base = $('#fbase');
+    const pk = $$('#fpackets circle'), mist = $$('#fmist circle'), flies = [...$('#fflies').children];
+    card.style.opacity = 0; card.style.transform = 'translateY(20px)'; hot.style.opacity = 0; base.style.opacity = 0;
+    pk.forEach(c => c.style.opacity = 0); mist.forEach(c => c.style.opacity = 0); flies.forEach(f => f.style.opacity = 1);
+    const cnt = {A:0, B:0, C:0}; ['A','B','C'].forEach(L => $('#fz'+L).textContent = 0);
+    const SX = {A:380, B:900, C:1420};
+    const zones = [...'AAAA', ...'B'.repeat(38), ...'CCCCC'].map(z => ({z, t: Math.min(.98, Math.max(.03, .5 + (Math.random()-.5)*.8))})).sort((a,b)=>a.t-b.t);
+    let shown = 0, carded = false; const t0 = performance.now(); const D = 8000;
+    return raf(now => { const el = now - t0, p = Math.min(1, el / D);
+      cur.setAttribute('x', 120 + p*1520);
+      const hrs = (18 + p*12) % 24, hh = Math.floor(hrs), mm = Math.floor((hrs - hh)*4)*15;
+      clock.textContent = String(hh).padStart(2,'0') + ':' + String(mm).padStart(2,'0'); clock.setAttribute('x', Math.max(150, Math.min(1610, 122 + p*1520)));
+      const dawn = Math.max(0, (p - .72) / .28);
+      $('#fsky0').setAttribute('stop-color', dawn < .5 ? mix('070a2a','3b2a5e',dawn*2) : mix('3b2a5e','ff9b5a',(dawn-.5)*2));
+      $('#fsky1').setAttribute('stop-color', dawn < .5 ? mix('151040','7a4a6a',dawn*2) : mix('7a4a6a','ffd27a',(dawn-.5)*2));
+      moon.setAttribute('cx', 160 + p*1440); moon.setAttribute('cy', 110 + Math.pow((p - .5)*2, 2)*120 + dawn*160);
+      while (shown < zones.length && zones[shown].t <= p){ const {z, t} = zones[shown]; const x = 120 + t*1520;
+        ticks.insertAdjacentHTML('beforeend', `<rect x="${x-2}" y="690" width="4" height="30" rx="2" fill="${z==='B'?'#ff4a3d':'#8b8a98'}"/>`);
+        const b = document.createElementNS(NS, 'circle'); b.setAttribute('cx', SX[z]); b.setAttribute('cy', 462); b.setAttribute('r', 40); b.setAttribute('class', 'fburst'); b.setAttribute('stroke', z==='B' ? '#ff4a3d' : '#ffcf4a');
+        $('#fbursts').appendChild(b); setTimeout(() => b.remove(), 1050);
+        cnt[z]++; $('#fz'+z).textContent = cnt[z]; shown++; }
+      if (el > D){ const q = Math.min(1, (el - D) / 1100); base.style.opacity = 1;
+        pk.forEach((c, i) => { const x0 = [380,900,1420][i], y0 = 450, x2 = 880, y2 = 95, cx = (x0 + x2)/2, cyy = 40;
+          const qq = Math.max(0, Math.min(1, q*1.2 - i*.08)), u = 1 - qq;
+          c.setAttribute('cx', u*u*x0 + 2*u*qq*cx + qq*qq*x2); c.setAttribute('cy', u*u*y0 + 2*u*qq*cyy + qq*qq*y2); c.style.opacity = qq > 0 && qq < 1 ? 1 : 0; }); }
+      if (el > D + 1100 && !carded){ carded = true; hot.style.opacity = 1; card.style.opacity = 1; card.style.transform = 'none'; countTo($('#fcardn'), 38, 0, 900); }
+      if (el > D + 2300){ const m = (el - D - 2300) / 1000;
+        mist.forEach((c, i) => { const k = Math.max(0, Math.min(1, m*.9 - i*.012)); c.style.opacity = (k*.2).toFixed(3); c.setAttribute('r', (c.dataset.r*(.35 + k*.9)).toFixed(1)); c.setAttribute('cx', (+c.dataset.x + Math.sin(m*.8 + i)*16).toFixed(1)); });
+        flies.slice(0, 4).forEach(f => f.style.opacity = Math.max(0, 1 - m/1.8)); }
+    });
+  };
+
+  ANIMS.night = s => {
+    const c = $('#nightcv'), x = c.getContext('2d'); const n=150, sz=5.066;
+    x.fillStyle='#06060b'; x.fillRect(0,0,760,760);
+    for (let i=0;i<n*n;i++){ x.fillStyle='#1d1d2a'; x.fillRect((i%n)*sz,Math.floor(i/n)*sz,sz-1.2,sz-1.2); }
+    const idx = [...Array(n*n).keys()]; for (let i=idx.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [idx[i],idx[j]]=[idx[j],idx[i]]; }
+    const mos = idx.slice(0,338), fa = idx.slice(338,560), found = mos.slice(0,266);
+    const paint = (k,col) => { x.fillStyle=col; x.fillRect((k%n)*sz,Math.floor(k/n)*sz,sz-1.2,sz-1.2); };
+    const T=[];
+    T.push(setTimeout(()=>mos.forEach(k=>paint(k,'#ff4a3d')), 2500));
+    T.push(setTimeout(()=>fa.forEach(k=>paint(k,'#ffcf4a')), 4100));
+    T.push(setTimeout(()=>found.forEach(k=>paint(k,'#5ef2b0')), 5500));
+    return () => T.forEach(clearTimeout);
+  };
+
+  /* spectrum (log-f) */
+  function buildSpectrum(){
+    const svg = $('#specsvg'); const X0=80, X1=1660, Y0=560, H=470;
+    const lx = f => X0 + (Math.log10(f)-1)/(Math.log10(4000)-1)*(X1-X0);
+    let h = `<rect x="${lx(300)}" y="40" width="${lx(1000)-lx(300)}" height="${Y0-40}" fill="rgba(255,207,74,.07)"/>
+      <text x="${(lx(300)+lx(1000))/2}" y="80" text-anchor="middle" fill="#ffcf4a" font-family="JetBrains Mono" font-size="28" letter-spacing="2">WINGBEAT 300–1000 Hz</text>
+      <rect x="${X0}" y="40" width="${lx(100)-X0}" height="${Y0-40}" fill="rgba(255,74,61,.07)"/>
+      <text x="${(X0+lx(100))/2}" y="80" text-anchor="middle" fill="#ff4a3d" font-family="JetBrains Mono" font-size="28" letter-spacing="2">RUMBLE</text>
+      <line x1="${X0}" y1="${Y0}" x2="${X1}" y2="${Y0}" stroke="#333" stroke-width="2"/>`;
+    [10,30,100,300,1000,4000].forEach(f=> h += `<line x1="${lx(f)}" y1="${Y0}" x2="${lx(f)}" y2="${Y0+10}" stroke="#555"/><text x="${lx(f)}" y="${Y0+48}" text-anchor="middle" fill="#8b8a98" font-family="JetBrains Mono" font-size="28">${f>=1000?f/1000+' k':f} Hz</text>`);
+    const curve = fn => { let d=''; for (let i=0;i<=300;i++){ const lf = 1 + i/300*(Math.log10(4000)-1); const v = fn(lf); d += (i?'L':'M') + lx(10**lf).toFixed(1)+' '+(Y0 - v*H).toFixed(1); } return d; };
+    const g = (lf,m,w,a) => a*Math.exp(-Math.pow((lf-m)/w,2));
+    const train = lf => .02 + g(lf,1.35,.28,.92) + g(lf,2.7,.05,.12) + g(lf,3.0,.05,.08);
+    const field = lf => .03 + g(lf,2.70,.07,.75) + g(lf,3.0,.06,.42) + g(lf,3.18,.05,.15);
+    h += `<g class="draw"><path d="${curve(train)}" fill="none" stroke="#ff4a3d" stroke-width="5" style="--len:2600;--d:.3s"/><path d="${curve(field)}" fill="none" stroke="#ffcf4a" stroke-width="5" style="--len:2600;--d:1.2s"/></g>`;
+    svg.innerHTML = h;
+  }
+  buildSpectrum();
+  ANIMS.spectrum = s => { /* re-trigger draw by re-inserting */ const svg=$('#specsvg'); svg.innerHTML = svg.innerHTML; return ()=>{}; };
+
+  ANIMS.bcres = s => {
+    const g = $('#bcgrid'); g.innerHTML = '';
+    const cells = []; for (let r=0;r<10;r++) for (let c=0;c<15;c++){ const i=document.createElement('i'); i.style.cssText='display:block;border-radius:5px;background:#1d1d2a;transition:all .5s'; g.appendChild(i); cells.push({i,r,c}); }
+    const val = (r,c) => Math.max(0, Math.sin(c*.7+r*.4)*.5 + (r===6||r===3?.6:0) + Math.random()*.2);
+    const phase = [ // 4 phases looping
+      ({r,c}) => `rgba(106,116,255,${.15+val(r,c)*.7})`,
+      ({r,c}) => r===9 ? `rgba(255,207,74,${.3+Math.abs(Math.sin(c*.7))*.7})` : 'rgba(255,207,74,.06)',
+      ({r,c}) => r===9 ? `rgba(94,242,176,${.3+Math.abs(Math.sin(c*.7+1))*.7})` : 'rgba(94,242,176,.05)',
+      ({r,c}) => `rgba(255,74,61,${.2+Math.abs(Math.sin(c*.7+1))*.5+val(r,c)*.25})`,
+    ];
+    let p=0; const show = () => { cells.forEach(o=>o.i.style.background = phase[p](o)); cells.forEach(o=>o.i.style.opacity = (p===1||p===2)&&o.r!==9 ? '.35' : '1'); p=(p+1)%4; };
+    show(); const iv = setInterval(show, 1100); return () => clearInterval(iv);
+  };
+
+  ANIMS.tcres = s => {
+    const c=$('#tccv'), x=c.getContext('2d'); const F=40, T=30;
+    const spec = Array.from({length:F}, (_,f)=>Array.from({length:T},(_,t)=> Math.random()*.35 + (f===14||f===15||f===6? Math.exp(-Math.pow((t-9)/4,2))*.9:0)));
+    const t0=performance.now();
+    return raf(now => { const e=(now-t0)/1000; x.clearRect(0,0,1680,470);
+      const morph = Math.min(1, Math.max(0,(e-.6)/1.6));
+      for (let f=0;f<F;f++) for (let t=0;t<T;t++){ const v=spec[f][t];
+        const gx = 40 + t*20, gy = 40 + (F-1-f)*9.6;
+        const lx = 40 + t*28, ly = 40 + (F-1-f)*9.6;
+        const X = gx + (lx-gx)*morph, Y = gy + (ly-gy)*morph;
+        x.fillStyle = `rgba(${Math.floor(60+v*195)},${Math.floor(40+v*v*180)},${Math.floor(120-v*40)},1)`; x.fillRect(X,Y,(18+(8*morph)),8.4*(1-morph*.35)); }
+      if (morph>=1){ const k = Math.floor((e*6)%(T-8)); x.strokeStyle='#5ef2b0'; x.lineWidth=4; x.strokeRect(40+k*28-3, 34, 9*28, F*9.6+8);
+        x.fillStyle='#5ef2b0'; x.font='28px JetBrains Mono'; x.fillText('kernel · 9 frames · all 40 bands', 40+k*28, 26); }
+      // stages
+      const st = [['stem','40→8','30'],['block 1','8→12','15'],['block 2','12→16','8'],['block 3','16→20','4']];
+      st.forEach((s,i)=>{ const a = Math.min(1,Math.max(0,e-2.2-i*.35)); x.globalAlpha=a; const X=960+i*175, w=150;
+        const hh = 340*(+s[2])/30+40; x.fillStyle='#13392f'; x.strokeStyle='#5ef2b0'; x.lineWidth=2; x.fillRect(X, 420-hh, w, hh); x.strokeRect(X,420-hh,w,hh);
+        x.fillStyle='#f2efe6'; x.font='bold 32px Bricolage Grotesque'; x.fillText(s[0], X+6, 420-hh-44); x.fillStyle='#8b8a98'; x.font='23px JetBrains Mono'; x.fillText(s[1]+' · '+s[2]+' fr', X+4, 420-hh-12); x.globalAlpha=1; });
+    });
+  };
+
+  ANIMS.mfcc = s => {
+    const c=$('#mfcccv'), x=c.getContext('2d'); const t0=performance.now();
+    const M = Array.from({length:20},(_,k)=>Array.from({length:30},(_,t)=>Math.sin(t*.5+k)*.5*Math.exp(-k*.08)+Math.random()*.3));
+    const flux = M.map(r=>{ let s=0; for(let t=1;t<30;t++) s+=Math.abs(r[t]-r[t-1]); return s/29; });
+    return raf(now => { const e=(now-t0)/1000; x.clearRect(0,0,1680,520);
+      // log-mel block
+      for (let f=0;f<64;f++) for (let t=0;t<30;t++){ const v=.07 + (f===20||f===40?.6:0)*Math.exp(-Math.pow((t-15)/6,2)); x.fillStyle=`rgba(106,116,255,${.15+v})`; x.fillRect(20+t*9, 470-f*7, 8, 6); }
+      x.fillStyle='#8b8a98'; x.font='28px JetBrains Mono'; x.fillText('log-mel', 20, 510);
+      // DCT -> MFCC
+      const a1 = Math.min(1,Math.max(0,e-.5)); x.globalAlpha=a1;
+      for (let k=0;k<20;k++) for (let t=0;t<30;t++){ const v=(M[k][t]+.5)/1.3; x.fillStyle=`rgba(255,207,74,${Math.max(.08,Math.min(1,v))})`; x.fillRect(420+t*11, 470-k*22, 10, 20); }
+      x.fillStyle='#8b8a98'; x.fillText('MFCC 20 × 30', 420, 510);
+      // flux bars
+      const a2 = Math.min(1,Math.max(0,e-1.4)); x.globalAlpha=a2;
+      for (let k=0;k<20;k++){ const w = flux[k]*240*Math.min(1,(e-1.4)/1); x.fillStyle='#5ef2b0'; x.fillRect(860, 470-k*22, Math.max(0,w), 18); }
+      x.fillStyle='#8b8a98'; x.fillText('flux · 20 numbers', 860, 510);
+      // MLP
+      const a3 = Math.min(1,Math.max(0,e-2.4)); x.globalAlpha=a3;
+      const L = [[20,1200],[32,1370],[2,1520]]; const ys = (n,i)=> 260 + (i-(n-1)/2)*(n>20?13:n>2?20:60);
+      x.strokeStyle='rgba(255,255,255,.06)'; x.lineWidth=1;
+      for (let i=0;i<20;i++) for (let j=0;j<32;j++){ x.beginPath(); x.moveTo(L[0][1],ys(20,i)); x.lineTo(L[1][1],ys(32,j)); x.stroke(); }
+      for (let j=0;j<32;j++) for (let o=0;o<2;o++){ x.beginPath(); x.moveTo(L[1][1],ys(32,j)); x.lineTo(L[2][1],ys(2,o)); x.stroke(); }
+      const pulse = (e*1.2)%1;
+      L.forEach(([n,X],li)=>{ for(let i=0;i<n;i++){ x.beginPath(); x.arc(X,ys(n,i),li===2?18:6,0,7); x.fillStyle= li===2 ? (i? '#ff4a3d':'#6a74ff') : `rgba(242,239,230,${.4+.6*Math.max(0,1-Math.abs(pulse*3-li))})`; x.fill(); } });
+      x.fillStyle='#ff4a3d'; x.font='bold 28px Bricolage Grotesque'; x.fillText('mosquito', 1552, ys(2,1)+9); x.fillStyle='#6a74ff'; x.fillText('none', 1552, ys(2,0)+9);
+      x.globalAlpha=1;
+    });
+  };
+
+  /* ---------- part 4 animations ---------- */
+  const ease = u => u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2)/2;
+  const clamp = v => Math.max(0, Math.min(1, v));
+  ANIMS.dscnn = s => {
+    const c = $('#dsccv'), x = c.getContext('2d'); const N = 9216, G = 96, P = 5, OX = 30, OY = 40, Q = 11, DX = 760, DY = 40, PY = DY + 9*Q + 70;
+    let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const idx = [...Array(N).keys()]; for (let i = N - 1; i > 0; i--){ const j = Math.floor(rnd()*(i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    const keep = new Map();
+    for (let k = 0; k < 1312; k++){ const m = k < 288 ? k : k - 288; keep.set(idx[k], {tx: DX + (m % 32)*Q, ty: (k < 288 ? DY : PY) + Math.floor(m / 32)*Q, col: k < 288 ? '#5ef2b0' : '#ffcf4a', del: rnd()*.7}); }
+    const t0 = performance.now();
+    return raf(now => { const e = (now - t0)/1000; x.clearRect(0, 0, 1720, 640);
+      const grow = clamp((e - .2)/1.0), fade = clamp((e - 1.8)/.8), mv = e - 2.2;
+      for (let i = 0; i < N; i++){ const gx = OX + (i % G)*P, gy = OY + Math.floor(i / G)*P, k = keep.get(i);
+        if (Math.floor(i / G) > grow*G) continue;
+        if (!k){ if (fade < 1){ x.globalAlpha = (1 - fade)*.85; x.fillStyle = '#b07cff'; x.fillRect(gx, gy, P - 1, P - 1); } continue; }
+        const u = ease(clamp((mv - k.del)/1.1)); x.globalAlpha = 1; x.fillStyle = u > 0 ? k.col : '#b07cff';
+        const S = (P - 1) + (Q - 2 - (P - 1))*u; x.fillRect(gx + (k.tx - gx)*u, gy + (k.ty - gy)*u, S, S); }
+      x.globalAlpha = 1;
+      x.fillStyle = '#8b8a98'; x.font = '28px JetBrains Mono'; x.fillText('standard 3×3 conv · 32 → 32', OX, OY + G*P + 46);
+      x.fillStyle = '#f2efe6'; x.font = '800 64px Bricolage Grotesque'; x.fillText(fmt(Math.round(9216*Math.min(1, grow))) + ' weights', OX, OY + G*P + 116);
+      const a2 = clamp((mv - .4)/.8); x.globalAlpha = a2;
+      x.fillStyle = '#444'; x.font = '800 110px Bricolage Grotesque'; x.fillText('→', 560, 300);
+      x.fillStyle = '#5ef2b0'; x.font = '28px JetBrains Mono'; x.fillText('depthwise 3×3 · 288', DX + 32*Q + 28, DY + 60);
+      x.fillStyle = '#ffcf4a'; x.fillText('pointwise 1×1 · 1,024', DX + 32*Q + 28, PY + 40);
+      x.fillStyle = '#f2efe6'; x.font = '800 64px Bricolage Grotesque'; x.fillText('1,312 weights', DX, PY + 32*Q + 70);
+      const a3 = clamp((mv - 1.6)/.6); x.globalAlpha = a3;
+      x.fillStyle = '#5ef2b0'; x.font = '800 200px Bricolage Grotesque'; x.fillText('7×', DX + 32*Q + 30, PY + 280);
+      x.fillStyle = '#f2efe6'; x.font = '30px JetBrains Mono'; x.fillText('fewer weights', DX + 32*Q + 40, PY + 330);
+      x.globalAlpha = 1;
+    });
+  };
+
+  ANIMS.mbv2 = s => {
+    const svg = $('#mbsvg'); const cy = 340, xs = [60, 370, 680, 990], w = 170;
+    const HR = [340, 110, 110, 340], HI = [110, 340, 340, 110];
+    const CR = ['#55556a', '#3d3d50', '#3d3d50', '#55556a'], CI = ['#ff4a3d', '#b07cff', '#5ef2b0', '#ff4a3d'];
+    const LR = [['input', '48 ch'], ['1×1 reduce', '16'], ['3×3 conv', '16'], ['1×1 expand', '48']], LI = [['input', '16 ch'], ['1×1 expand', '×3 → 48'], ['3×3 depthwise', '48'], ['1×1 project', '16 · linear']];
+    svg.innerHTML = `<path id="mbenv" fill="rgba(255,255,255,.05)"/><path id="mbskip" fill="none" stroke="#ffcf4a" stroke-width="5" stroke-dasharray="14 10"/>` +
+      xs.map((x0, i) => `<rect id="mbr${i}" x="${x0}" width="${w}" rx="18" fill-opacity=".85" stroke-width="4"/><text id="mbl${i}" x="${x0 + w/2}" y="${cy + 228}" text-anchor="middle" fill="#f2efe6" font-family="Bricolage Grotesque" font-weight="800" font-size="36"></text><text id="mbs${i}" x="${x0 + w/2}" y="${cy + 268}" text-anchor="middle" fill="#8b8a98" font-family="JetBrains Mono" font-size="28"></text>`).join('') +
+      `<g id="mbsl"></g><g id="mbdots"></g><text id="mbskipt" text-anchor="middle" fill="#ffcf4a" font-family="JetBrains Mono" font-weight="600" font-size="30">skip</text>`;
+    const sl = $('#mbsl', svg), dots = $('#mbdots', svg);
+    sl.innerHTML = Array.from({length: 7}, () => `<rect width="12" rx="6" fill="#ffcf4a" fill-opacity=".85"/>`).join('');
+    dots.innerHTML = Array.from({length: 3}, () => `<circle r="10" fill="#ffcf4a"/>`).join('');
+    const SL = [...sl.children], DT = [...dots.children], R = xs.map((_, i) => $('#mbr' + i, svg)), TL = xs.map((_, i) => $('#mbl' + i, svg)), TS = xs.map((_, i) => $('#mbs' + i, svg));
+    const kind = $('#mbkind'), shape = $('#mbshape'), point = $('#mbpoint');
+    kind.textContent = 'a normal residual block'; shape.innerHTML = 'wide → <span class="mute">narrow</span><br>→ wide'; point.style.opacity = 0;
+    let flipped = false; const t0 = performance.now();
+    return raf(now => { const e = (now - t0)/1000; const m = ease(clamp((e - 1.8)/1.4));
+      const H = HR.map((a, i) => a + (HI[i] - a)*m), Ls = m < .5 ? LR : LI, Cs = m < .5 ? CR : CI;
+      svg.style.opacity = clamp(e/.6);
+      R.forEach((r, i) => { r.setAttribute('y', cy - H[i]/2); r.setAttribute('height', H[i]); r.setAttribute('fill', Cs[i]); r.setAttribute('stroke', Cs[i]); TL[i].textContent = Ls[i][0]; TS[i].textContent = Ls[i][1]; });
+      let top = '', bot = ''; xs.forEach((x0, i) => { top += `${i ? 'L' : 'M'}${x0} ${cy - H[i]/2} L${x0 + w} ${cy - H[i]/2} `; bot = `L${x0 + w} ${cy + H[i]/2} L${x0} ${cy + H[i]/2} ` + bot; });
+      $('#mbenv', svg).setAttribute('d', top + bot + 'Z');
+      const p0 = [xs[0] + w/2, cy - H[0]/2 - 8], p3 = [xs[3] + w/2, cy - H[3]/2 - 8], c = Math.max(26, Math.min(p0[1], p3[1]) - 200);
+      $('#mbskip', svg).setAttribute('d', `M${p0[0]} ${p0[1]} C ${p0[0] + 170} ${c}, ${p3[0] - 170} ${c}, ${p3[0]} ${p3[1]}`);
+      const sk = $('#mbskipt', svg); sk.setAttribute('x', (p0[0] + p3[0])/2); sk.setAttribute('y', (p0[1] + p3[1])/8 + .75*c - 14);
+      const bz = t => { const u = 1 - t; return [u*u*u*p0[0] + 3*u*u*t*(p0[0] + 170) + 3*u*t*t*(p3[0] - 170) + t*t*t*p3[0], u*u*u*p0[1] + 3*u*u*t*c + 3*u*t*t*c + t*t*t*p3[1]]; };
+      DT.forEach((d, k) => { const [X, Y] = bz((e*.45 + k/3) % 1); d.setAttribute('cx', X); d.setAttribute('cy', Y); d.style.opacity = e > 1 ? 1 : 0; });
+      const cxs = xs.map(x0 => x0 + w/2); const hAt = X => { if (X <= cxs[0]) return H[0]; for (let i = 0; i < 3; i++) if (X <= cxs[i + 1]) return H[i] + (H[i + 1] - H[i])*(X - cxs[i])/(cxs[i + 1] - cxs[i]); return H[3]; };
+      SL.forEach((r, k) => { const X = cxs[0] + ((e*190 + k*(cxs[3] - cxs[0])/7) % (cxs[3] - cxs[0])), hh = hAt(X)*.8; r.setAttribute('x', X - 6); r.setAttribute('y', cy - hh/2); r.setAttribute('height', hh); r.style.opacity = e > 1 ? 1 : 0; });
+      if (m > .5 && !flipped){ flipped = true; kind.textContent = 'inverted residual'; shape.innerHTML = '<span class="blood">narrow</span> → <span class="hum">wide</span><br>→ <span class="blood">narrow</span>'; shape.animate([{transform:'scale(1.08)', opacity:.4}, {transform:'none', opacity:1}], {duration:500}); }
+      if (e > 3.4) point.style.opacity = 1;
+    });
+  };
+
+  ANIMS.dense = s => {
+    const b = $('#densebox'), st = $('#dstate'); let on = false;
+    const set = () => { b.classList.toggle('pruned', on); st.classList.toggle('pr', on); st.textContent = on ? 'growth 2 · 1,360 params' : 'growth 4 · 2,746 params'; };
+    set(); let iv; const t = setTimeout(() => { on = true; set(); iv = setInterval(() => { on = !on; set(); }, 3200); }, 4300);
+    return () => { clearTimeout(t); clearInterval(iv); on = false; set(); };
+  };
+
+  ANIMS.bits = s => {
+    const b = $('#bitsrow'), n = $('#bitsn'); b.className = 'bits'; n.textContent = '32';
+    b.innerHTML = Array.from({length: 32}, (_, k) => `<i class="${k >= 8 ? 'x' : ''}"></i>`).join('');
+    const t = setTimeout(() => { b.classList.add('cut'); n.textContent = '8'; n.className = 'mint'; n.animate([{transform:'scale(1.4)'}, {transform:'none'}], {duration:500}); }, 1300);
+    n.className = 'hum'; return () => clearTimeout(t);
+  };
+
+  ANIMS.prune = s => {
+    const c = $('#prunecv'), x = c.getContext('2d'); const C = 20, Rw = 14, P = 24, L0 = 40, R0 = 900, Y = 64;
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const val = Array.from({length: C*Rw}, () => .35 + rnd()*.65);
+    const cut = new Set([1, 4, 6, 9, 11, 14, 16, 18]); const rank = []; let rr = 0; for (let k = 0; k < C; k++){ rank[k] = cut.has(k) ? -1 : rr++; }
+    const zero = new Set(); const ord = [...Array(C*Rw).keys()].sort(() => rnd() - .5); ord.slice(0, Math.round(C*Rw*.75)).forEach(k => zero.add(k));
+    const t0 = performance.now();
+    return raf(now => { const e = (now - t0)/1000; x.clearRect(0, 0, 1720, 420);
+      x.font = '800 40px Bricolage Grotesque'; x.fillStyle = '#5ef2b0'; x.fillText('channel pruning', L0, 40); x.fillStyle = '#ff4a3d'; x.fillText('magnitude pruning', R0, 40);
+      x.font = '26px JetBrains Mono'; x.fillStyle = '#8b8a98'; x.fillText('60% of params kept', L0 + 330, 40); x.fillText('75% zeros', R0 + 390, 40);
+      const red = clamp((e - 1)/.6), gone = clamp((e - 1.8)/.6), slide = ease(clamp((e - 2.5)/1));
+      x.setLineDash([10, 8]); x.strokeStyle = '#3a3a4c'; x.lineWidth = 2; x.strokeRect(L0 - 6, Y - 6, C*P + 10, Rw*P + 10); x.strokeRect(R0 - 6, Y - 6, C*P + 10, Rw*P + 10); x.setLineDash([]);
+      for (let r = 0; r < Rw; r++) for (let k = 0; k < C; k++){ const v = val[r*C + k];
+        if (cut.has(k)){ if (gone >= 1) continue; x.globalAlpha = 1 - gone; x.fillStyle = red > 0 ? `rgba(255,74,61,${.4 + .6*red})` : `rgba(106,116,255,${v})`; x.fillRect(L0 + k*P, Y + r*P, P - 3, P - 3); x.globalAlpha = 1; continue; }
+        const X = L0 + (k + (rank[k] - k)*slide)*P; x.fillStyle = `rgba(${Math.round(106 - 12*slide)},${Math.round(116 + 126*slide)},${Math.round(255 - 79*slide)},${v})`; x.fillRect(X, Y + r*P, P - 3, P - 3); }
+      if (slide > 0){ x.strokeStyle = '#5ef2b0'; x.lineWidth = 3; x.globalAlpha = slide; x.strokeRect(L0 - 6, Y - 6, 12*P + 10, Rw*P + 10); x.globalAlpha = 1; }
+      for (let r = 0; r < Rw; r++) for (let k = 0; k < C; k++){ const id = r*C + k, z = zero.has(id), q = clamp((e - 1 - (id % 37)*.02)/.5);
+        x.fillStyle = z && q > 0 ? `rgba(34,34,46,1)` : `rgba(106,116,255,${val[id]})`; x.fillRect(R0 + k*P, Y + r*P, P - 3, P - 3);
+        if (z && q > 0){ x.fillStyle = `rgba(255,74,61,${.55*q})`; x.font = '16px JetBrains Mono'; x.fillText('0', R0 + k*P + 6, Y + r*P + 16); } }
+      const a = clamp((e - 3.4)/.6); x.globalAlpha = a;
+      x.font = '800 64px Bricolage Grotesque'; x.fillStyle = '#5ef2b0'; x.fillText('smaller', L0 + 12*P + 50, Y + 150); x.fillStyle = '#ff4a3d'; x.fillText('same size', R0 + C*P + 40, Y + 150);
+      x.font = '26px JetBrains Mono'; x.fillStyle = '#8b8a98'; x.fillText('fewer MACs, fewer bytes', L0 + 12*P + 52, Y + 196); x.fillText('zeros still', R0 + C*P + 42, Y + 196); x.fillText('multiplied', R0 + C*P + 42, Y + 230);
+      x.globalAlpha = 1;
+    });
+  };
+
+  const MB = [['INT8 static', .351, 34.6], ['8-bit QAT', .356, 34.0], ['6-bit QAT', .325, 33.3], ['4-bit QAT', .297, 10.5], ['8 → 4 mixed', .351, 33.7], ['4 → 8 mixed', .302, 11.5], ['HGQ2 · light', .346, 34.3], ['HGQ2 · strong', .342, 33.7]];
+  ANIMS.mbits = s => {
+    const ch = $('#mbchips'); ch.innerHTML = MB.map(m => `<span class="mbchip">${m[0]}</span>`).join(''); const cs = [...ch.children]; let i = 0;
+    const show = () => { const [n, e, r] = MB[i]; cs.forEach((c, k) => c.classList.toggle('on', k === i));
+      $('#mbname').textContent = n; const rec = $('#mbrec'), en = $('#mbe'); rec.textContent = r.toFixed(1) + '%'; rec.style.color = r < 20 ? 'var(--blood)' : 'var(--ink)';
+      en.textContent = e.toFixed(3); $('#mbrest').style.width = ((e - .232)/.4*100).toFixed(2) + '%';
+      [rec, en].forEach(el => el.animate([{transform:'scale(1.12)'}, {transform:'none'}], {duration:420})); i = (i + 1) % MB.length; };
+    show(); const iv = setInterval(show, 2300); return () => clearInterval(iv);
+  };
+
+  /* ---------- results: 77 evaluations from the deployment ranking ---------- */
+  const P77 = [["P01", "Pruned DenseNet", "INT8 QAT (QNNPACK)", 0.458, 78.71, 0, 1, "dense"], ["P02", "32-band Base CNN, FFT 512", "INT8 QAT (QNNPACK)", 1.05, 75.03, 0, 0, "mel"], ["P03", "MobileNetV2, Uncompressed", "INT8 PTQ", 2.63, 74.3, 0, 0, "mb"], ["P04", "MobileNetV2, Unpruned + QAT4", "4/8-bit weight QAT → ORT INT8", 1.59, 74.2, 1, 0, "mb"], ["P05", "TC-ResNet8, fine-tuned from seed 1", "QNNPACK INT8 QAT", 2.414, 74.0, 0, 0, "tc"], ["P06", "MobileNetV2, 60% parameter target + QAT4", "4/8-bit weight QAT → ORT INT8", 0.96, 74.0, 1, 0, "mb"], ["P07", "Small DenseNet", "INT8 QAT (QNNPACK)", 0.777, 73.22, 0, 0, "dense"], ["P08", "Small DenseNet", "INT8 QOperator PTQ", 0.777, 73.16, 0, 0, "dense"], ["P09", "MobileNetV2, 40% parameter target + QAT4", "4/8-bit weight QAT → ORT INT8", 0.75, 73.0, 1, 0, "mb"], ["P10", "Fine-tuned wide DS-CNN", "INT8 PTQ", 0.696, 72.67, 0, 0, "ds"], ["P11", "Wide DS-CNN", "Fixed-grid INT8 QAT export", 0.696, 72.48, 0, 0, "ds"], ["P12", "32-band Base CNN, FFT 512", "INT8 PTQ", 1.05, 72.2, 0, 0, "mel"], ["P13", "Wide DS-CNN", "INT8 PTQ", 0.696, 72.03, 0, 0, "ds"], ["P14", "TC-ResNet8, selected seed 1", "INT8 PTQ", 2.414, 71.6, 0, 0, "tc"], ["P15", "MobileNetV2, 60% parameter target", "INT8 PTQ", 1.52, 71.3, 0, 0, "mb"], ["P16", "TC-ResNet8, 75% of channels kept", "INT8 PTQ", 1.42, 71.1, 0, 0, "tc"], ["P17", "MobileNetV2, 40% parameter target", "INT8 PTQ", 1.15, 70.9, 0, 0, "mb"], ["P18", "Distilled compact DS-CNN", "INT8 PTQ", 0.406, 70.79, 0, 1, "ds"], ["P19", "BC-ResNet-1.25, Unpruned + QAT4", "4/8-bit weight QAT → ORT INT8", 1.88, 70.7, 1, 0, "bc"], ["P20", "BC-ResNet-1.25, Uncompressed", "INT8 PTQ", 2.59, 70.6, 0, 0, "bc"], ["P21", "Compact DS-CNN", "INT8 QAT (QNNPACK)", 0.406, 70.58, 0, 0, "ds"], ["P22", "Distilled compact DS-CNN", "INT8 QAT (QNNPACK)", 0.406, 69.71, 0, 0, "ds"], ["P23", "BC-ResNet-1.25, 60% parameter target + QAT4", "4/8-bit weight QAT → ORT INT8", 1.19, 67.8, 1, 0, "bc"], ["P24", "BC-ResNet-1.25, 40% parameter target + QAT4", "4/8-bit weight QAT → ORT INT8", 0.89, 67.8, 1, 0, "bc"], ["P25", "MobileNetV2, 75% unstructured sparsity", "INT8 PTQ, sparse storage projected", 1.58, 67.8, 1, 0, "mb"], ["P26", "Compact DS-CNN", "INT8 PTQ", 0.406, 67.29, 0, 0, "ds"], ["P27", "MobileNetV2, 25% parameter target + QAT4", "4/8-bit weight QAT → ORT INT8", 0.46, 64.8, 1, 0, "mb"], ["P28", "BC-ResNet-1.25, 60% parameter target", "INT8 PTQ", 1.57, 64.7, 0, 0, "bc"], ["P29", "BC-ResNet-1.25, 40% parameter target", "INT8 PTQ", 1.14, 64.3, 0, 0, "bc"], ["P30", "BC-ResNet-1.25, 75% unstructured sparsity", "INT8 PTQ, sparse storage projected", 1.83, 64.2, 1, 0, "bc"], ["P31", "TC-ResNet8, 50% of channels kept", "INT8 PTQ", 0.69, 63.0, 0, 0, "tc"], ["P32", "MobileNetV2, 25% parameter target", "INT8 PTQ", 0.67, 62.0, 0, 0, "mb"], ["P33", "40-band Base CNN + SNR mixing", "INT8 PTQ", 1.11, 61.7, 0, 0, "mel"], ["P34", "BC-ResNet-1.25, 25% parameter target + QAT4", "4/8-bit weight QAT → ORT INT8", 0.55, 61.4, 1, 0, "bc"], ["P35", "40-band Base CNN + QAT8", "INT8 PTQ after QAT", 1.11, 61.2, 0, 0, "mel"], ["P36", "Pruned DenseNet", "INT8 QOperator PTQ", 0.458, 60.51, 0, 0, "dense"], ["P37", "TC-ResNet8, 35% of channels kept", "INT8 PTQ", 0.43, 60.2, 0, 0, "tc"], ["P38", "Full-width distilled 40-band Base CNN", "INT8 PTQ", 1.11, 59.8, 0, 0, "mel"], ["P39", "Half-width 40-band Base CNN, trained from scratch", "INT8 PTQ", 0.36, 59.7, 0, 1, "mel"], ["P40", "BC-ResNet-1.25, 25% parameter target", "INT8 PTQ", 0.68, 59.0, 0, 0, "bc"], ["P41", "40-band Base CNN, 75% of filters kept", "INT8 PTQ", 0.68, 58.2, 0, 0, "mel"], ["P42", "40-band Base CNN, 50% of filters kept", "INT8 PTQ", 0.36, 55.1, 0, 0, "mel"], ["P43", "Half-width distilled 40-band Base CNN", "INT8 PTQ", 0.36, 50.0, 0, 0, "mel"], ["P44", "128-band 2D CNN, 60% parameter target + QAT4", "4/8-bit weight QAT → ORT INT8", 0.62, 38.4, 1, 0, "mel"], ["P45", "128-band 2D CNN, 60% parameter target", "INT8 PTQ", 0.88, 36.9, 0, 0, "mel"], ["P46", "128-band 2D CNN, 40% parameter target", "INT8 PTQ", 0.68, 36.1, 0, 0, "mel"], ["P47", "128-band 2D CNN, 75% unstructured sparsity", "INT8 PTQ, sparse storage projected", 0.89, 35.0, 1, 0, "mel"], ["P48", "128-band 2D CNN, Unpruned + QAT4", "4/8-bit weight QAT → ORT INT8", 0.9, 34.6, 1, 0, "mel"], ["P49", "Two-layer MFCC flux MLP", "INT8 PTQ", 0.351, 34.6, 0, 1, "mfcc"], ["P50", "Two-layer MFCC flux MLP, FFT 2048 / 128 mel", "ONNX static int8", 0.351, 34.6, 0, 0, "mfcc"], ["P51", "128-band 2D CNN, 40% parameter target + QAT4", "4/8-bit weight QAT → ORT INT8", 0.5, 34.5, 1, 0, "mel"], ["P52", "Three-layer MFCC flux MLP", "INT8 QAT (QNNPACK)", 0.43, 34.36, 0, 0, "mfcc"], ["P53", "Two-layer MFCC flux MLP, FFT 2048 / 128 mel", "Mixed 8 → 4 bits PTQ", 0.351, 34.3, 1, 0, "mfcc"], ["P54", "Two-layer MFCC flux MLP, FFT 2048 / 128 mel", "Uniform 8-bit PTQ", 0.356, 34.1, 1, 0, "mfcc"], ["P55", "Three-layer MFCC flux MLP", "INT8 PTQ", 0.43, 34.0, 0, 0, "mfcc"], ["P56", "Two-layer MFCC flux MLP, FFT 2048 / 128 mel", "Uniform 8-bit QAT", 0.356, 34.0, 1, 0, "mfcc"], ["P57", "128-band 2D CNN, Uncompressed", "INT8 PTQ", 1.36, 33.9, 0, 0, "mel"], ["P58", "Two-layer MFCC flux MLP, FFT 2048 / 128 mel", "Mixed 8 → 4 bits QAT", 0.351, 33.7, 1, 0, "mfcc"], ["P59", "Two-layer MFCC flux MLP, FFT 2048 / 128 mel", "Uniform 6-bit QAT", 0.325, 33.3, 1, 1, "mfcc"], ["P60", "Two-layer MFCC flux MLP, FFT 2048 / 128 mel", "Uniform 6-bit PTQ", 0.325, 33.0, 1, 0, "mfcc"], ["P61", "MFCC 1D CNN", "INT8 PTQ", 0.641, 30.8, 0, 0, "mfcc"], ["P62", "MFCC 1D CNN", "INT8 QAT (QNNPACK)", 0.641, 30.33, 0, 0, "mfcc"], ["P63", "128-band log-Mel 2D CNN, MFCC sweep reference", "INT8 PTQ", 1.358, 29.5, 0, 0, "mel"], ["P64", "MFCC flux logistic regression", "INT8 QAT (QNNPACK)", 0.239, 28.7, 0, 1, "mfcc"], ["P65", "MFCC flux logistic regression", "INT8 PTQ", 0.239, 27.5, 0, 0, "mfcc"], ["P66", "128-band 2D CNN, three-seed rerun", "INT8 PTQ", 1.358, 26.7, 0, 0, "mel"], ["P67", "128-band 2D CNN, 25% parameter target + QAT4", "4/8-bit weight QAT → ORT INT8", 0.37, 25.1, 1, 0, "mel"], ["P68", "Original baseline", "INT8 PTQ", 1.358, 24.3, 0, 0, "mel"], ["P69", "40-band Base CNN, 25% of filters kept", "INT8 PTQ", 0.17, 22.4, 0, 1, "mel"], ["P70", "MFCC 2D CNN", "INT8 PTQ", 1.217, 20.1, 0, 0, "mfcc"], ["P71", "128-band 2D CNN, initial rerun", "INT8 PTQ", 1.358, 17.6, 0, 0, "mel"], ["P72", "MFCC 2D CNN", "INT8 QAT (QNNPACK)", 1.217, 17.45, 0, 0, "mfcc"], ["P73", "128-band 2D CNN, 25% parameter target", "INT8 PTQ", 0.46, 13.8, 0, 0, "mel"], ["P74", "Two-layer MFCC flux MLP, FFT 2048 / 128 mel", "Mixed 4 → 8 bits QAT", 0.302, 11.5, 1, 0, "mfcc"], ["P75", "Two-layer MFCC flux MLP, FFT 2048 / 128 mel", "Uniform 4-bit QAT", 0.297, 10.5, 1, 0, "mfcc"], ["P76", "Two-layer MFCC flux MLP, FFT 2048 / 128 mel", "Mixed 4 → 8 bits PTQ", 0.302, 7.7, 1, 0, "mfcc"], ["P77", "Two-layer MFCC flux MLP, FFT 2048 / 128 mel", "Uniform 4-bit PTQ", 0.297, 7.1, 1, 0, "mfcc"]];  // [id, name, evaluation, µJ, recall %, projected, on frontier, family]
+  const FAM = {mel:['log-mel 2D CNN', '#8b8a98'], mfcc:['MFCC', '#ffcf4a'], mb:['MobileNetV2', '#ff4a3d'], bc:['BC-ResNet', '#6a74ff'], ds:['DS-CNN', '#5ef2b0'], tc:['TC-ResNet8', '#b07cff'], dense:['Small DenseNet', '#ff8a5c']};
+  ANIMS.cuts = s => {
+    const box = $('#cutsbox'), hd = $('#cutsh'), note = $('#cutsnote'); const T = [];
+    box.classList.remove('phase2'); note.style.opacity = 0; hd.innerHTML = 'Cut 1 · <span class="blood">4 µJ</span>: <span class="mint">77 / 77</span> pass';
+    box.innerHTML = Object.keys(FAM).map(f => { const pts = P77.filter(q => q[7] === f).sort((a, b) => a[3] - b[3]);
+      return `<div class="cutrow"><span class="fn" style="color:${FAM[f][1]}">${FAM[f][0]}</span><div class="dd">${pts.map(q => `<i data-e="${q[3]}" data-id="${q[0]}" title="${q[1]} · ${q[2]} · ${q[3]} µJ · ${q[4]}%" style="background:${FAM[f][1]}"></i>`).join('')}</div><span class="c4">${pts.length}</span><span class="c1">${pts.filter(q => q[3] <= 1).length}</span></div>`; }).join('');
+    const D = $$('i', box); D.forEach((d, k) => d.animate([{transform:'scale(0)', opacity:0}, {transform:'none', opacity:1}], {duration:450, delay:200 + k*22, fill:'backwards', easing:'cubic-bezier(.3,1.6,.5,1)'}));
+    const star = D.find(d => d.dataset.id === 'P02');
+    T.push(setTimeout(() => { star.classList.add('star'); note.style.opacity = 1; }, 2900));
+    T.push(setTimeout(() => { hd.innerHTML = 'Cut 2 · <span class="mint">1 µJ</span>: <span class="mint">51 / 77</span> remain'; hd.animate([{opacity:.2}, {opacity:1}], {duration:500}); box.classList.add('phase2');
+      D.filter(d => +d.dataset.e > 1).forEach((d, k) => T.push(setTimeout(() => d.classList.add('out'), k*70))); }, 4300));
+    return () => T.forEach(clearTimeout);
+  };
+  $('#parlegend').innerHTML = Object.values(FAM).map(([n, c]) => `<span class="chip" style="font-size:22px;padding:8px 16px"><span style="color:${c}">●</span> ${n}</span>`).join('') + `<span class="chip" style="font-size:22px;padding:8px 16px">○ projected</span>`;
+  ANIMS.pareto = s => {
+    const svg = $('#parsvg'); const X0 = 110, X1 = 1690, Y0 = 690, Y1 = 30, lo = Math.log10(.15), hi = Math.log10(3.2);
+    const lx = e => X0 + (Math.log10(e) - lo)/(hi - lo)*(X1 - X0), ly = r => Y0 - r/80*(Y0 - Y1);
+    let g = '';
+    [.2, .3, .5, 1, 2, 3].forEach(e => g += `<line x1="${lx(e)}" y1="${Y1}" x2="${lx(e)}" y2="${Y0}" stroke="#1b1b26"/><text x="${lx(e)}" y="${Y0 + 44}" text-anchor="middle" fill="#8b8a98" font-family="JetBrains Mono" font-size="26">${e} µJ</text>`);
+    [0, 20, 40, 60, 80].forEach(r => g += `<line x1="${X0}" y1="${ly(r)}" x2="${X1}" y2="${ly(r)}" stroke="#1b1b26"/><text x="${X0 - 16}" y="${ly(r) + 9}" text-anchor="end" fill="#8b8a98" font-family="JetBrains Mono" font-size="26">${r}%</text>`);
+    g += `<text x="${X1}" y="${Y1 + 30}" text-anchor="end" fill="#ff4a3d" font-family="JetBrains Mono" font-size="26">card 4 µJ → all 77 inside</text>`;
+    g += `<g id="pwall" style="opacity:0"><rect id="pwr" y="${Y1}" height="${Y0 - Y1}" fill="rgba(255,74,61,.07)"/><line id="pwl" y1="${Y1}" y2="${Y0}" stroke="#5ef2b0" stroke-width="4" stroke-dasharray="12 8"/><text id="pwt" y="${Y0 - 18}" fill="#5ef2b0" font-family="JetBrains Mono" font-weight="600" font-size="28">OUR 1 µJ</text></g>`;
+    const seen = new Set(); const fr = [];
+    P77.slice().sort((a, b) => a[3] - b[3]).forEach((q, k) => { const key = q[3] + '|' + q[4]; if (seen.has(key)) return; seen.add(key);
+      const cx = lx(q[3]), cy = ly(q[4]), col = FAM[q[7]][1]; if (q[6]) fr.push([cx, cy, q]);
+      g += `<g class="pt a pop" data-e="${q[3]}" style="--d:${(.3 + k*.025).toFixed(3)}s;transform-origin:${cx}px ${cy}px;cursor:pointer"><title>${q[1]} · ${q[2]} · ${q[3]} µJ · ${q[4]}%</title><circle cx="${cx}" cy="${cy}" r="${q[6] ? 15 : 12}" fill="${q[5] ? 'none' : col}" stroke="${col}" stroke-width="${q[5] ? 4 : 0}"/></g>`; });
+    const LB = {P69:['Base CNN · 25% filters', 18, 44, 'start'], P64:['flux logistic', 18, 42, 'start'], P59:['flux MLP · 6-bit', 12, 50, 'start'], P49:['flux MLP · INT8', -18, -20, 'end'], P39:['half-width Base CNN', -24, 9, 'end'], P18:['distilled compact DS-CNN', -24, 9, 'end'], P01:['pruned DenseNet · QAT', 26, 10, 'start']};
+    g += `<g class="draw"><polyline points="${fr.map(f => f[0] + ',' + f[1]).join(' ')}" fill="none" stroke="#5ef2b0" stroke-width="5" stroke-linejoin="round" style="--len:1400;--d:4.4s"/></g>`;
+    fr.forEach(([cx, cy, q], k) => { const L = LB[q[0]]; g += `<g class="a fade" style="--d:${(4.8 + k*.15).toFixed(2)}s"><circle cx="${cx}" cy="${cy}" r="22" fill="none" stroke="#5ef2b0" stroke-width="3"/><text x="${cx + L[1]}" y="${cy + L[2]}" text-anchor="${L[3]}" fill="#f2efe6" font-family="Bricolage Grotesque" font-weight="800" font-size="30" stroke="#06060b" stroke-width="6" paint-order="stroke">${L[0]}</text></g>`; });
+    g += `<text x="${X0}" y="${Y1 - 6}" fill="#8b8a98" font-family="JetBrains Mono" font-size="24">pooled recall @ 1% FA</text>`;
+    svg.innerHTML = g;
+    const wall = $('#pwall', svg), wr = $('#pwr', svg), wl = $('#pwl', svg), wt = $('#pwt', svg), pts = $$('.pt', svg); let dimmed = false; const t0 = performance.now();
+    return raf(now => { const e = (now - t0)/1000; const u = ease(clamp((e - 2.6)/1.2)), X = lx(3.2) + (lx(1) - lx(3.2))*u;
+      wall.style.opacity = clamp((e - 2.5)/.3); wr.setAttribute('x', X); wr.setAttribute('width', Math.max(0, X1 - X)); wl.setAttribute('x1', X); wl.setAttribute('x2', X); wt.setAttribute('x', X + 14);
+      if (e > 3.6 && !dimmed){ dimmed = true; pts.forEach(p => { if (+p.dataset.e > 1) p.classList.add('dim'); }); } });
+  };
+
+  ANIMS.morph = s => {
+    const el = $('#morphv'); el.textContent='4'; el.className='hum'; const T=[];
+    ['3','2','1'].forEach((v,i)=>T.push(setTimeout(()=>{ el.textContent=v; if(v==='1') el.className='mint'; el.animate([{transform:'scale(1.25)',opacity:.3},{transform:'none',opacity:1}],{duration:450,easing:'cubic-bezier(.3,1.6,.5,1)'}); }, 700+i*550)));
+    return () => T.forEach(clearTimeout);
+  };
+
+  /* ---------- static charts ---------- */
+  function barRows(id, rows, {max, fmtv, delay=.3, step=.18}){
+    const el = document.getElementById(id); if (!el) return;
+    el.innerHTML = rows.map((r,i)=>`<div class="bar"><div class="nm a left" style="--d:${delay+i*step}s">${r.n}${r.s?`<small>${r.s}</small>`:''}</div>
+      <div class="track">${r.stack ? `<div class="stack a gx" style="--d:${delay+i*step}s;width:${r.stack.reduce((a,b)=>a+b[0],0)/max*100}%">${r.stack.map(([v,c])=>`<span style="flex:${v};background:${c}"></span>`).join('')}</div>`
+        : (r.pair ? `<div class="fill a gx" style="--d:${delay+i*step}s;width:${r.pair[0]/max*100}%;height:50%;background:${r.c2||'#3a3a4c'}"></div><div class="fill a gx" style="--d:${delay+i*step+.15}s;width:${r.pair[1]/max*100}%;top:50%;height:50%;background:${r.c||'var(--hum)'}"></div>`
+        : `<div class="fill a gx" style="--d:${delay+i*step}s;width:${r.v/max*100}%;background:${r.c||'var(--hum)'}"></div>`)}</div>
+      <div class="v a fade" style="--d:${delay+i*step+.6}s;color:${r.vc||'var(--ink)'}">${fmtv(r)}</div></div>`).join('');
+  }
+  barRows('int8bars', [
+    {n:'Original baseline', s:'1.358 µJ', pair:[25.0,24.3], c:'var(--mint)', c2:'#55556a'},
+    {n:'DS-CNN wide', s:'0.696 µJ', pair:[72.7,72.0], c:'var(--mint)', c2:'#55556a'},
+    {n:'2-layer MFCC MLP', s:'0.351 µJ', pair:[34.8,34.6], c:'var(--mint)', c2:'#55556a'},
+  ], {max:80, fmtv:r=>`<span style="font-size:34px"><span class="mute">${r.pair[0].toFixed(1)}</span> → <span class="mint">${r.pair[1].toFixed(1)}%</span></span>`, step:.3});
+
+  /* arch slabs */
+  $$('[data-arch]').forEach(el => {
+    const L = JSON.parse(el.dataset.arch); const N = L.length, T = (N*.38 + 1.6).toFixed(2) + 's', w0 = (.6 + N*.35 + .8).toFixed(2) + 's';
+    el.style.setProperty('--T', T); el.style.setProperty('--w0', w0);
+    el.innerHTML = L.map((b,i)=>{ const off=8, n=Math.min(b.n,12); const W=b.w+off*(n-1), H=b.h+off*(n-1), bd=(.3+i*.35).toFixed(2)+'s';
+      const sl = Array.from({length:n},(_,k)=>`<i style="--k:${k};--bd:${bd};left:${k*off}px;top:${(n-1-k)*off}px;width:${b.w}px;height:${b.h}px;background:${b.c}${k===n-1?'':'55'}"></i>`).join('');
+      return `${i?`<div class="arrow a fade" style="--d:${bd};--i:${i}">→</div>`:''}<div class="blk a fade" style="--d:${bd}"><div class="slabs" style="--i:${i};width:${W}px;height:${H}px">${sl}</div><div class="bl"><b>${b.l}</b><br>${b.s}</div></div>`; }).join('');
+  });
+
+  /* pack 4-bit: MobileNetV2 journey */
+  (function(){
+    const svg = $('#packsvg'); const steps = [['INT8 · uncompressed', 2.63, 74.3, '14,506 B'], ['channel-pruned 60%', 1.52, 71.3, '8,097 B'], ['+ mixed 4/8-bit QAT', .96, 74.0, '4,607 B']];
+    const X0 = 140, bw = 300, gap = 230, Y0 = 560, ey = e => Y0 - e/2.8*360, ry = r => 150 - (r - 70)/5*90;
+    let g = `<line x1="60" y1="${ey(1)}" x2="1680" y2="${ey(1)}" stroke="var(--blood)" stroke-width="3" stroke-dasharray="12 8"/><text x="1680" y="${ey(1) - 14}" text-anchor="end" fill="var(--blood)" font-family="JetBrains Mono" font-size="28">1 µJ</text>`;
+    const pts = [];
+    steps.forEach(([n, e, r, b], i) => { const x = X0 + i*(bw + gap), ok = e < 1, d = .4 + i*.7;
+      g += `<rect x="${x}" y="${ey(e)}" width="${bw}" height="${Y0 - ey(e)}" rx="16" fill="${ok ? 'var(--mint)' : 'var(--hum)'}" fill-opacity="${ok ? .9 : .7}" class="a gy" style="--d:${d}s;transform-origin:${x}px ${Y0}px"/>
+        <text x="${x + bw/2}" y="${ey(e) + 64}" text-anchor="middle" fill="#06060b" font-family="Bricolage Grotesque" font-weight="800" font-size="56" class="a fade" style="--d:${d + .6}s">${e.toFixed(2)}</text>
+        <text x="${x + bw/2}" y="${Y0 + 44}" text-anchor="middle" fill="#f2efe6" font-family="Bricolage Grotesque" font-weight="800" font-size="32">${n}</text>
+        <text x="${x + bw/2}" y="${Y0 - 24}" text-anchor="middle" fill="#06060b" font-family="JetBrains Mono" font-weight="600" font-size="26" class="a fade" style="--d:${d + .8}s">${b}</text>`;
+      if (i) g += `<text x="${x - gap/2}" y="${ey(e) - 30}" text-anchor="middle" fill="${i === 2 ? '#5ef2b0' : '#ffcf4a'}" font-family="JetBrains Mono" font-weight="600" font-size="34" class="a pop" style="--d:${d + .4}s">${i === 1 ? '−42%' : '−37%'}</text>`;
+      pts.push([x + bw/2, ry(r), r]); });
+    g += `<g class="draw"><polyline points="${pts.map(q => q[0] + ',' + q[1]).join(' ')}" fill="none" stroke="var(--mint)" stroke-width="5" style="--len:1400;--d:2.4s"/></g>`;
+    pts.forEach(([x, y, r], i) => g += `<g class="a pop" style="--d:${2.6 + i*.2}s;transform-origin:${x}px ${y}px"><circle cx="${x}" cy="${y}" r="14" fill="#06060b" stroke="var(--mint)" stroke-width="5"/><text x="${x}" y="${y - 28}" text-anchor="middle" fill="var(--mint)" font-family="JetBrains Mono" font-weight="600" font-size="34">${r.toFixed(1)}%</text></g>`);
+    svg.innerHTML = g;
+  })();
+
+  /* ---------- count-up ---------- */
+  function countTo(el, to, dec=0, dur=1600){
+    const pre = el.dataset.pre||'', suf = el.dataset.suf||''; const t0 = performance.now();
+    (function step(now){ const p = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-p,3);
+      el.textContent = pre + fmt(to*e, dec) + suf; if (p<1 && el.isConnected) requestAnimationFrame(step); })(t0);
+  }
+  let countTimers = [];
+  function runCounts(s){
+    countTimers.forEach(clearTimeout); countTimers=[];
+    $$('.count', s).forEach(el => { const to=+el.dataset.to, dec=+(el.dataset.dec||0);
+      el.textContent = (el.dataset.pre||'') + fmt(0,dec) + (el.dataset.suf||'');
+      countTimers.push(setTimeout(()=>countTo(el,to,dec), +(el.dataset.delay||250))); });
+  }
+
+  /* ---------- IndexedDB for dropped media ---------- */
+  let dbp = null;
+  function db(){ if (dbp) return dbp;
+    dbp = new Promise(res => { try { const r = indexedDB.open('mosquito-deck-media', 1); let done=false; const fin=v=>{ if(!done){done=true;clearTimeout(tm);res(v);} }; const tm=setTimeout(()=>fin(null),800);
+      r.onupgradeneeded = () => r.result.createObjectStore('m'); r.onsuccess = () => fin(r.result); r.onerror = () => fin(null); r.onblocked = () => fin(null); } catch(e){ res(null); } });
+    return dbp; }
+  async function idb(op, key, val){ const d = await db(); if (!d) return null;
+    return new Promise(res => { try { const tx = d.transaction('m', op==='get'?'readonly':'readwrite'), st = tx.objectStore('m');
+      const rq = op==='get' ? st.get(key) : op==='put' ? st.put(val,key) : st.delete(key); rq.onsuccess = () => res(rq.result ?? null); rq.onerror = () => res(null); } catch(e){ res(null); } }); }
+  const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>';
+  const isVid = s => /\.(mp4|webm|mov|m4v)$/i.test(s||'');
+  function clearSlot(f){ f.querySelectorAll(':scope > :not(figcaption)').forEach(n=>n.remove()); }
+  function placeholder(f){ clearSlot(f); const ph=document.createElement('div'); ph.className='ph'; ph.innerHTML = ICON + `<div class="l">${f.dataset.label||'Media'}</div><div class="h">drag a file here · or click</div>`; ph.onclick=()=>pick(f); f.appendChild(ph); }
+  function showFile(f, url, video){ clearSlot(f); let el;
+    if (video){ el=document.createElement('video'); el.src=url; el.muted=true; el.loop=true; el.playsInline=true; el.onclick=()=>{ el.muted=!el.muted; toast(el.muted?'muted':'sound on'); }; }
+    else { el=document.createElement('img'); el.src=url; el.alt=f.dataset.label||''; }
+    f.appendChild(el); if (video && f.closest('.slide')===slides[cur]) el.play().catch(()=>{}); return el; }
+  function addClear(f){ const b=document.createElement('button'); b.className='clear'; b.textContent='✕'; b.onclick=async e=>{ e.stopPropagation(); await idb('del', f.dataset.id); render(f); toast('cleared'); }; f.appendChild(b); }
+  async function render(f){
+    if (f.dataset.src){ const el = showFile(f, f.dataset.src, isVid(f.dataset.src)); el.addEventListener('error', ()=>placeholder(f), {once:true}); } else placeholder(f);
+    const st = await idb('get', f.dataset.id); if (st && st.blob){ showFile(f, URL.createObjectURL(st.blob), st.type.startsWith('video')); addClear(f); } }
+  async function storeFile(f, file){ if (!file || !/^(image|video)\//.test(file.type)){ toast('drop an image or video'); return; }
+    const ok = await idb('put', f.dataset.id, {blob:file, type:file.type, name:file.name}); showFile(f, URL.createObjectURL(file), file.type.startsWith('video')); addClear(f);
+    toast(ok===null && !(await db()) ? 'placed (not saved: storage unavailable)' : 'placed ✓ saved in this browser'); }
+  let pickTarget=null; const picker=$('#picker');
+  function pick(f){ pickTarget=f; picker.value=''; picker.click(); }
+  picker.onchange = () => { if (pickTarget && picker.files[0]) storeFile(pickTarget, picker.files[0]); };
+  $$('.media').forEach(f => { f.addEventListener('dragover', e=>{e.preventDefault(); f.classList.add('drag');}); f.addEventListener('dragleave', ()=>f.classList.remove('drag'));
+    f.addEventListener('drop', e=>{ e.preventDefault(); f.classList.remove('drag'); storeFile(f, e.dataTransfer.files[0]); }); render(f); });
+  addEventListener('dragover', e=>e.preventDefault()); addEventListener('drop', e=>e.preventDefault());
+
+  /* ---------- real clips: click to play, spectrogram uncovers as it plays ---------- */
+  let curAudio = null, curEl = null;
+  function stopAudio(){ if (curAudio){ curAudio.pause(); curAudio = null; } if (curEl){ curEl.classList.remove('playing'); curEl = null; } }
+  function playEl(el){
+    const same = curEl === el; stopAudio(); if (same) return; if (humNodes) humOff();
+    const a = new Audio(el.dataset.play); curAudio = a; curEl = el; el.classList.add('playing', 'seen');
+    a.play().catch(() => { toast('could not play audio'); stopAudio(); });
+    (function tick(){ if (curAudio !== a) return; if (a.duration) el.style.setProperty('--p', Math.min(1, a.currentTime / a.duration)); requestAnimationFrame(tick); })();
+    a.onended = () => { if (curAudio === a){ el.style.setProperty('--p', 1); stopAudio(); } };
+  }
+  $$('[data-play]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); playEl(el); }));
+  function reveal(){ const s = slides[cur]; if (s.querySelector('[data-reveal]')) s.classList.toggle('revealed'); }
+  $$('[data-reveal]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); reveal(); }));
+  ANIMS.quiz = s => { s.classList.remove('revealed'); $$('.clip', s).forEach(c => { c.classList.remove('seen'); c.style.setProperty('--p', 0); }); };
+
+  $$('video[data-t1]').forEach(v => v.addEventListener('timeupdate', () => { if (v.currentTime >= +v.dataset.t1) v.currentTime = +v.dataset.t0; }));
+
+  /* ---------- navigation ---------- */
+  const notesEl=$('#notes'), bar=$('#bar'), count=$('#count');
+  let stops = [];
+  function go(i, fromHash){
+    i = Math.max(0, Math.min(slides.length-1, i));
+    const prev = slides[cur];
+    if (prev && i!==cur) prev.querySelectorAll('video').forEach(v=>v.pause());
+    stops.forEach(f=>{ try{f()}catch(e){} }); stops=[]; stopAudio();
+    slides.forEach((s,k)=>s.classList.toggle('active', k===i));
+    cur = i; const s = slides[i];
+    s.querySelectorAll('video').forEach(v=>{ v.currentTime=+(v.dataset.t0||0); v.play().catch(()=>{}); });
+    (s.dataset.anim||'').split(/\s+/).filter(Boolean).forEach(n => { if (ANIMS[n]) { const st = ANIMS[n](s); if (typeof st==='function') stops.push(st); } });
+    runCounts(s);
+    bar.style.width = ((i+1)/slides.length*100)+'%';
+    count.textContent = `${i+1} / ${slides.length}`;
+    const n = s.querySelector('.notes');
+    notesEl.innerHTML = `<b>${i+1}. ${s.dataset.name||''}</b><br>` + (n ? n.innerHTML : '<i>No notes.</i>');
+    if (!fromHash){ try { history.replaceState(null,'','#slide-'+(i+1)); } catch(e){} }
+    $$('#ov .th').forEach((t,k)=>t.classList.toggle('cur',k===i));
+  }
+  function fromHash(){ const m=/^#slide-(\d+)$/.exec(location.hash); return m ? (+m[1]-1) : 0; }
+  addEventListener('hashchange', () => go(fromHash(), true));
+
+  const ov=$('#ov');
+  slides.forEach((s,k)=>{ const t=document.createElement('div'); t.className='th';
+    t.innerHTML=`<div class="i">${String(k+1).padStart(2,'0')}</div><div class="tt">${s.dataset.name||''}</div>`;
+    t.onclick=()=>{ document.body.classList.remove('overview'); go(k); }; ov.appendChild(t); });
+  const toggleOv = () => document.body.classList.toggle('overview');
+  function fs(){ try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>toast('fullscreen not allowed here')); else document.exitFullscreen(); } catch(e){ toast('fullscreen not allowed here'); } }
+
+  addEventListener('keydown', e => {
+    if (e.target.tagName==='INPUT') return; const k=e.key;
+    if (['ArrowRight','PageDown',' ','Enter'].includes(k)){ e.preventDefault(); go(cur+1); }
+    else if (['ArrowLeft','PageUp','Backspace'].includes(k)){ e.preventDefault(); go(cur-1); }
+    else if (k==='Home') go(0); else if (k==='End') go(slides.length-1);
+    else if (k==='o'||k==='O'||(k==='Escape' && document.body.classList.contains('overview'))) toggleOv();
+    else if (k==='n'||k==='N') notesEl.classList.toggle('on');
+    else if (k==='f'||k==='F') fs();
+    else if (k==='h'||k==='H') humToggle();
+    else if (k==='r'||k==='R') reveal();
+  });
+  $('#nav').addEventListener('click', e=>{ const a=e.target.dataset.a;
+    if(a==='prev')go(cur-1); else if(a==='next')go(cur+1); else if(a==='ov')toggleOv(); else if(a==='notes')notesEl.classList.toggle('on'); else if(a==='fs')fs(); else if(a==='hum')humToggle(); });
+
+  go(fromHash(), true);
+})();
+</script>
+</body>
+</html>
