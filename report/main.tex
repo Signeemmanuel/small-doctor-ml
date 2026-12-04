@@ -89,7 +89,7 @@ E = N_{\text{MAC}}\,(e_{\times}+e_{+}) + B_w\, e_{\text{flash}} + B_a\, e_{\text
 with $e_{\times}{=}0.2$\,pJ and $e_{+}{=}0.03$\,pJ per INT8 operation, $e_{\text{flash}}{=}160$\,pJ per weight byte (read once per inference) and $e_{\text{SRAM}}{=}1.25$\,pJ per activation byte, where $B_a$ sums every layer's input and output bytes. Because one flash byte costs as much as ${\approx}700$ multiply--adds, \cref{eq:energy} makes \emph{weights} the dominant cost for most models. We then set our own stricter goal of \textbf{1\uJ{}}, four times below the card.
 
 %=====================================================================
-\section{Why it is hard: the rig, not the mosquito}
+\section{Why it is a hard problem}
 \label{sec:data}
 
 The course baseline computes a 128-band log-mel spectrogram (2{,}048-point FFT, hop 512, 30 frames, 0\,Hz upwards), clips it to an 80\,dB range and standardises each window; three stride-2 $3{\times}3$ convolutions (8, 16, 32 channels), global average pooling and a linear layer follow. It fits every budget line (5{,}954 weight bytes, 1.59\,M MACs of which 0.93\,M are the front end, 1.358\uJ) and reaches 85.4\% validation recall, but only \textbf{25.0\%} on the unseen test sites (24.3\% after INT8).
@@ -105,7 +105,7 @@ Listening explains why (\cref{fig:spectra}). In training, 83\% of mosquito windo
   \vskip -0.15in
 \end{figure}
 
-\textbf{Front end.} With $|X(k,t)|^2$ the short-time power spectrum and $H_m$ triangular mel filters, our features are
+\textbf{Front end.} With $|X(k,t)|^2$, the short-time power spectrum and $H_m$ triangular mel filters, our features are
 \begin{equation}
 L(m,t) = \log\!\Big(\epsilon + \sum\nolimits_k H_m(k)\,|X(k,t)|^2\Big),
 \label{eq:logmel}
@@ -159,7 +159,7 @@ MFCC 2D CNN & $20{\times}30$ & 5{,}954 & 1.12\,M & 1.8\,KiB & 22.4 & 1.217 & 20.
 Large models reach 70--75\% but cost 2.4--2.6\uJ{}, mostly in weight reads; MFCC models are tiny but capped near 35\% (${\approx}4\%$ on UK lab sites), and their 0.23\uJ{} front end is two thirds of their cost.
 
 %=====================================================================
-\section{Compression}
+\section{Compression Techniques}
 \label{sec:compress}
 
 \textbf{INT8 post-training quantization (PTQ).} After training, weights and activations are mapped to signed 8-bit integers with a per-tensor scale $s$ and zero point $z$ \citep{jacob2018quantization},
@@ -170,7 +170,7 @@ q = \clip\!\big(\round(x/s) + z,\,-128,\,127\big),\quad \hat x = s(q - z),
 with $s, z$ calibrated on 512 training windows and the graph exported as a static ONNX model. Each number then costs 1 byte instead of 4, and an integer MAC costs $0.23$ instead of $4.6$\,pJ (\cref{fig:levers}a).
 In this instance, recall moved by less than one point while energy fell eight- to fifteen-fold: for the baseline, recall went from 25.0\% to 24.3\% and energy from 11.3 to 1.36\uJ; for the wide DS-CNN, from 72.7\% to 72.0\% and from 5.54 to 0.70\uJ; and for the MFCC MLP, from 34.8\% to 34.6\% and from 5.12 to 0.35\uJ. No FP32 model fits even the card's 4\uJ.
 
-\textbf{Pruning: channel and magnitude.} \emph{Structured} (channel) pruning ranks output channels by $\|W_c\|_1$ or $\|W_c\|_2$, removes the weakest, slices the dependent layers and fine-tunes, so the network becomes physically smaller.  On the other hand, unstructured magnitude pruning on the other hand keeps the shapes and zeroes small weights with a mask $m_i = \mathbb{1}[|w_i| \ge \theta]$ \citep{han2016deep,li2017pruning}; execution stays dense.
+\textbf{Pruning (Channel and Magnitude)} \emph{Structured} (channel) pruning ranks output channels by $\|W_c\|_1$ or $\|W_c\|_2$, removes the weakest, slices the dependent layers and fine-tunes, so the network becomes physically smaller.  On the other hand, unstructured magnitude pruning on the other hand keeps the shapes and zeroes small weights with a mask $m_i = \mathbb{1}[|w_i| \ge \theta]$ \citep{han2016deep,li2017pruning}; execution stays dense.
 In this instance, channel pruning MobileNetV2 to 60\% of its parameters cut energy from 2.63 to 1.52\uJ{} ($-42\%$) while recall went from 74.3\% to 71.3\%. Magnitude pruning 75\% of its weights saved a similar amount, from 2.63 to 1.58\uJ{}, but recall fell further, from 74.3\% to 67.8\%, and the MACs stayed at 931k. Halving DenseNet's growth rate from 4 to 2 cut energy from 0.777 to 0.458\uJ, with recall going from 73.2\% to 60.5\%.
 
 \textbf{Knowledge distillation (KD).} A small student is trained to match both the labels and the softened outputs of a larger teacher (here the wide DS-CNN) \citep{hinton2015distilling},
@@ -199,7 +199,7 @@ In this instance, QAT raised the pruned DenseNet's recall from 72.6\% to \textbf
 \end{figure*}
 
 %=====================================================================
-\section{Results: two cuts and a frontier}
+\section{Results}
 \label{sec:results}
 
 All 77 INT8-or-lower evaluations meet the weight, activation, latency and 4\uJ{} limits; at our 1\uJ{} goal, 51 remain, losing the second-best recall overall (32-band Base CNN with QAT, 75.0\% at 1.05\uJ). A configuration is \emph{Pareto-optimal} if no other point has $E' \le E$ and $R' \ge R$ with one inequality strict. Seven points form the frontier (\cref{fig:pareto}), from a quarter-width Base CNN (22.4\% at 0.170\uJ) to the pruned DenseNet with INT8 QAT (78.7\% at 0.458\uJ); it is identical at both ceilings because every point above 1\uJ{} is dominated by a cheaper one. The steep middle matters most: $+0.046$\uJ{} buys $+11.1$ points and another $+0.052$\uJ{} buys $+7.9$.
@@ -237,7 +237,7 @@ Latency (50\,MMAC/s) & 14.4\ms & 11.8\ms \\
 \vskip -0.15in
 \end{table}
 
-\textbf{Finalists} (\cref{tab:final}). The pruned DenseNet leads on the nominal benchmark and is the only model above 50\% on the UK lab sites. The distilled compact DS-CNN is cheaper and backed by three seeds. With a transferred threshold both fall to ${\approx}51\%$ recall at well under 1\% false alarms; the best transferred result under 1\uJ{} is 57.6\% at 0.13\% FA (compact DS-CNN, QAT, one seed).
+\textbf{Final Models} (\cref{tab:final}). The pruned DenseNet leads on the nominal benchmark and is the only model above 50\% on the UK lab sites. The distilled compact DS-CNN is cheaper and backed by three seeds. With a transferred threshold both fall to ${\approx}51\%$ recall at well under 1\% false alarms; the best transferred result under 1\uJ{} is 57.6\% at 0.13\% FA (compact DS-CNN, QAT, one seed).
 
 %=====================================================================
 \section{Discussion and implications}
