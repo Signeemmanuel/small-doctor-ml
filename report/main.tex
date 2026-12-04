@@ -38,7 +38,7 @@
   \icmltitle{Small Doctor: Listening for Malaria Mosquitoes\\on a Microjoule Budget}
 
   \begin{icmlauthorlist}
-    \icmlauthor{Cheikh Tijan}{aims}
+    \icmlauthor{Cheikh Doumbia}{aims}
     \icmlauthor{Emmanuel Signe Josue}{aims}
     \icmlauthor{Fanès Houeha}{aims}
     \icmlauthor{Kayode Makinde}{aims}
@@ -166,7 +166,7 @@ q = \clip\!\big(\round(x/s) + z,\,-128,\,127\big),\quad \hat x = s(q - z),
 with $s, z$ calibrated on 512 training windows and the graph exported as a static ONNX model. Each number then costs 1 byte instead of 4, and an integer MAC costs $0.23$ instead of $4.6$\,pJ (\cref{fig:levers}a).
 In this instance, recall moved by less than one point while energy fell eight- to fifteen-fold: for the baseline, recall went from 25.0\% to 24.3\% and energy from 11.3 to 1.36\uJ; for the wide DS-CNN, from 72.7\% to 72.0\% and from 5.54 to 0.70\uJ; and for the MFCC MLP, from 34.8\% to 34.6\% and from 5.12 to 0.35\uJ. No FP32 model fits even the card's 4\uJ.
 
-\textbf{Pruning: channel and magnitude.} \emph{Structured} (channel) pruning ranks output channels by $\|W_c\|_1$ or $\|W_c\|_2$, removes the weakest, slices the dependent layers and fine-tunes, so the network becomes physically smaller. \emph{Unstructured} magnitude pruning keeps the shapes and zeroes small weights with a mask $m_i = \mathbb{1}[|w_i| \ge \theta]$ \citep{han2016deep,li2017pruning}; execution stays dense.
+\textbf{Pruning: channel and magnitude.} \emph{Structured} (channel) pruning ranks output channels by $\|W_c\|_1$ or $\|W_c\|_2$, removes the weakest, slices the dependent layers and fine-tunes, so the network becomes physically smaller.  On the other hand, unstructured magnitude pruning on the other hand keeps the shapes and zeroes small weights with a mask $m_i = \mathbb{1}[|w_i| \ge \theta]$ \citep{han2016deep,li2017pruning}; execution stays dense.
 In this instance, channel pruning MobileNetV2 to 60\% of its parameters cut energy from 2.63 to 1.52\uJ{} ($-42\%$) while recall went from 74.3\% to 71.3\%. Magnitude pruning 75\% of its weights saved a similar amount, from 2.63 to 1.58\uJ{}, but recall fell further, from 74.3\% to 67.8\%, and the MACs stayed at 931k. Halving DenseNet's growth rate from 4 to 2 cut energy from 0.777 to 0.458\uJ, with recall going from 73.2\% to 60.5\%.
 
 \textbf{Knowledge distillation (KD).} A small student is trained to match both the labels and the softened outputs of a larger teacher (here the wide DS-CNN) \citep{hinton2015distilling},
