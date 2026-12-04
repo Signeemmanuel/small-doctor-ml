@@ -24,8 +24,11 @@
 \DeclareMathOperator{\clip}{clip}
 \DeclareMathOperator{\round}{round}
 
-% corresponding author without an e-mail (use \icmlcorrespondingauthor{Name}{email} to add one)
-\makeatletter\gdef\icmlcorrespondingauthor@text{Salim}\makeatother
+% affiliation footnote only: no 'Correspondence to' line, no 'Preprint' notice
+\makeatletter
+\renewcommand{\printAffiliationsAndNotice}[1]{\global\icml@noticeprintedtrue%
+  {\let\thefootnote\relax\footnotetext{\hspace*{-\footnotesep}\textsuperscript{1}\csname @affilname1\endcsname.}}}
+\makeatother
 
 \icmltitlerunning{Small Doctor: Listening for Malaria Mosquitoes on a Microjoule Budget}
 
@@ -155,16 +158,18 @@ Large models reach 70--75\% but cost 2.4--2.6\uJ{}, mostly in weight reads; MFCC
 \section{Compression}
 \label{sec:compress}
 
-\textbf{INT8 post-training quantization (PTQ).} Weights and activations are mapped to signed 8-bit integers with a per-tensor scale $s$ and zero point $z$ \citep{jacob2018quantization},
+\textbf{INT8 post-training quantization (PTQ).} After training, weights and activations are mapped to signed 8-bit integers with a per-tensor scale $s$ and zero point $z$ \citep{jacob2018quantization},
 \begin{equation}
 q = \clip\!\big(\round(x/s) + z,\,-128,\,127\big),\quad \hat x = s(q - z),
 \label{eq:quant}
 \end{equation}
-with $s, z$ calibrated on 512 training windows and the graph exported as a static ONNX QDQ/QOperator model. Recall moves by under one point: 25.0$\to$24.3\% (baseline), 72.7$\to$72.0\% (wide DS-CNN), 34.8$\to$34.6\% (MFCC MLP). Swapping FP32 costs into \cref{eq:energy} ($3.7{+}0.9$\,pJ per MAC, 4 bytes per number) gives 11.3, 5.5 and 5.1\uJ{} respectively, so every FP32 model breaks even the card's 4\uJ{} and INT8 is 8--15$\times$ cheaper (\cref{fig:levers}a). INT8 is the starting point for everything below.
+with $s, z$ calibrated on 512 training windows and the graph exported as a static ONNX model. Each number then costs 1 byte instead of 4, and an integer MAC costs $0.23$ instead of $4.6$\,pJ (\cref{fig:levers}a).
+In this instance, recall moved by less than one point while energy fell eight- to fifteen-fold: for the baseline, recall went from 25.0\% to 24.3\% and energy from 11.3 to 1.36\uJ; for the wide DS-CNN, from 72.7\% to 72.0\% and from 5.54 to 0.70\uJ; and for the MFCC MLP, from 34.8\% to 34.6\% and from 5.12 to 0.35\uJ. No FP32 model fits even the card's 4\uJ.
 
-\textbf{Pruning.} \emph{Structured} pruning ranks output channels by $\|W_c\|_1$ or $\|W_c\|_2$, removes the lowest, slices dependent layers and fine-tunes; the network becomes physically smaller. \emph{Unstructured} magnitude pruning keeps the shapes and applies a mask $m_i = \mathbb{1}[|w_i| \ge \theta]$ \citep{han2016deep,li2017pruning}. On MobileNetV2, structured pruning to 60\% of the parameters cuts MACs from 931k to 695k and energy by 42\% (2.63$\to$1.52\uJ) for $-3.0$ points (74.3$\to$71.3\%). Zeroing 75\% of weights saves a similar 40\% (assuming indexed sparse storage) but costs $-6.5$ points, and the MACs stay at 931k because execution stays dense (\cref{fig:levers}b). Halving DenseNet's growth rate (4$\to$2) saves 41\% (0.777$\to$0.458\uJ) but drops PTQ recall from 73.2\% to 60.5\%.
+\textbf{Pruning: channel and magnitude.} \emph{Structured} (channel) pruning ranks output channels by $\|W_c\|_1$ or $\|W_c\|_2$, removes the weakest, slices the dependent layers and fine-tunes, so the network becomes physically smaller. \emph{Unstructured} magnitude pruning keeps the shapes and zeroes small weights with a mask $m_i = \mathbb{1}[|w_i| \ge \theta]$ \citep{han2016deep,li2017pruning}; execution stays dense.
+In this instance, channel pruning MobileNetV2 to 60\% of its parameters cut energy from 2.63 to 1.52\uJ{} ($-42\%$) while recall went from 74.3\% to 71.3\%. Magnitude pruning 75\% of its weights saved a similar amount, from 2.63 to 1.58\uJ{}, but recall fell further, from 74.3\% to 67.8\%, and the MACs stayed at 931k. Halving DenseNet's growth rate from 4 to 2 cut energy from 0.777 to 0.458\uJ, with recall going from 73.2\% to 60.5\%.
 
-\textbf{Knowledge distillation (KD).} The compact DS-CNN is 42\% cheaper than the wide one but loses recall (67.3\%). Training it against the wide network's softened outputs \citep{hinton2015distilling},
+\textbf{Knowledge distillation (KD).} A small student is trained to match both the labels and the softened outputs of a larger teacher (here the wide DS-CNN) \citep{hinton2015distilling},
 \begin{equation}
 \begin{aligned}
 \mathcal{L} = {}&\alpha\,\mathrm{CE}\big(y, \sigma(z_s)\big)\\
@@ -172,11 +177,13 @@ with $s, z$ calibrated on 512 training windows and the graph exported as a stati
 \end{aligned}
 \label{eq:kd}
 \end{equation}
-with $\alpha = 0.5$ and $T = 3$, raises it to \textbf{70.8\%\,$\pm$\,0.6} over three seeds at an unchanged 0.406\uJ{}: the teacher costs only training time.
+with $\alpha = 0.5$ and $T = 3$. The teacher is used only during training.
+In this instance, distillation raised the compact DS-CNN's recall from 67.3\% to \textbf{70.8\%} (three seeds), while its energy stayed at 0.406\uJ.
 
-\textbf{Quantization-aware training (QAT).} QAT inserts \cref{eq:quant} in the forward pass and back-propagates with the straight-through estimator \citep{bengio2013ste}, $\partial \hat x/\partial x \approx \mathbb{1}[q_{\min} \le x/s + z \le q_{\max}]$, so the weights learn to sit on the integer grid. With matched schedules it adds nothing on the wide DS-CNN (72.7\% PTQ vs.\ 72.5\% QAT, three seeds), but three extra QAT epochs (Adam, lr $3{\times}10^{-4}$, cosine) lift the pruned DenseNet from 72.6\% (same-start PTQ) to \textbf{78.7\%} at 0.458\uJ{} (one seed; part of the gain is extra training).
+\textbf{Quantization-aware training (QAT).} QAT inserts \cref{eq:quant} in the forward pass and back-propagates with the straight-through estimator \citep{bengio2013ste}, $\partial \hat x/\partial x \approx \mathbb{1}[q_{\min} \le x/s + z \le q_{\max}]$, so the weights learn to sit on the integer grid (here 3 extra epochs, Adam, lr $3{\times}10^{-4}$).
+In this instance, QAT raised the pruned DenseNet's recall from 72.6\% to \textbf{78.7\%} at the same 0.458\uJ{} (one seed). For the 32-band Base CNN, recall went from 72.2\% to 75.0\% at 1.05\uJ, while for the wide DS-CNN with a matched training schedule it stayed flat, going from 72.7\% to 72.5\%.
 
-\textbf{Below 8 bits.} Packing 4-bit weights (first and last layers at 8 bits) into the pruned MobileNetV2 cuts weight storage from 8{,}097 to 4{,}607 bytes and projected energy by a further 37\% (1.52$\to$0.96\uJ) while recall returns to 74.0\% (\cref{fig:levers}b). On the MFCC MLP, Brevitas \citep{brevitas} 6-bit QAT saves 9\% (33.3\% recall), but 4 bits in the first layer collapse recall to ${\approx}11\%$. HGQ2 \citep{sun2024hgq} learns per-weight bit widths by minimising $\mathcal{L} + \beta\,\mathrm{EBOPs}$; at $\beta = 3{\times}10^{-6}$ it cuts classifier bit-operations by 38\% (45{,}056$\to$28{,}038) yet saves only 3\% energy, because the unchanged front end sets a 0.232\uJ{} floor (\cref{fig:levers}c).
+\textbf{Below 8 bits.} Packing 4-bit weights (first and last layers at 8 bits) into the pruned MobileNetV2 cuts weight storage from 8{,}097 to 4{,}607 bytes and projected energy by a further 37\% (from 1.52 to 0.96\uJ) while recall returns to 74.0\% (\cref{fig:levers}b). On the MFCC MLP, Brevitas \citep{brevitas} 6-bit QAT saves 9\% (33.3\% recall), but 4 bits in the first layer collapse recall to ${\approx}11\%$. HGQ2 \citep{sun2024hgq} learns per-weight bit widths by minimising $\mathcal{L} + \beta\,\mathrm{EBOPs}$; at $\beta = 3{\times}10^{-6}$ it cuts classifier bit-operations by 38\% (from 45{,}056 to 28{,}038) yet saves only 3\% energy, because the unchanged front end sets a 0.232\uJ{} floor (\cref{fig:levers}c).
 
 \begin{figure*}[t]
   \centering
@@ -232,9 +239,9 @@ Latency (50\,MMAC/s) & 14.4\ms & 11.8\ms \\
 \section{Discussion and implications}
 \label{sec:discussion}
 
-\textbf{What moved the needle.} In order: the \emph{data} (removing rig rumble: 25\%$\to$62--72\%), weight-thrifty \emph{architectures}, \emph{structured} pruning with packed low-bit weights, then \emph{distillation and QAT}, which are free at inference.
+\textbf{What moved the needle.} In order: the \emph{data} (removing rig rumble took recall from 25\% to 62--72\%), weight-thrifty \emph{architectures}, \emph{structured} pruning with packed low-bit weights, then \emph{distillation and QAT}, which are free at inference.
 
-\textbf{In the field.} Against the INT8 course baseline, the pruned DenseNet hears $3.2\times$ more mosquitoes (${\approx}266$ instead of ${\approx}82$ of the 338 in a typical night) for $3\times$ less energy per decision (1.358$\to$0.458\uJ) and a $4.4\times$ smaller model. A year of nightly listening costs $365 \cdot 22{,}500 \cdot 0.458\,\mu\mathrm{J} \approx 3.8$\,J of computation, about 0.15\% of a 2.4\,kJ CR2032 coin cell (the baseline needs 0.46\%, an FP32 baseline ${\approx}3.8\%$).
+\textbf{In the field.} Against the INT8 course baseline, the pruned DenseNet hears $3.2\times$ more mosquitoes (${\approx}266$ instead of ${\approx}82$ of the 338 in a typical night) for $3\times$ less energy per decision (from 1.358 to 0.458\uJ) and a $4.4\times$ smaller model. A year of nightly listening costs $365 \cdot 22{,}500 \cdot 0.458\,\mu\mathrm{J} \approx 3.8$\,J of computation, about 0.15\% of a 2.4\,kJ CR2032 coin cell (the baseline needs 0.46\%, an FP32 baseline ${\approx}3.8\%$).
 
 \textbf{Limitations.} Energy is counted with \cref{eq:energy}, not measured; low-bit costs are projections; microphone, ADC and sleep power are excluded. The headline result is one seed, partly helped by extra training, and transferred thresholds cut recall to ${\approx}50\%$: site calibration and on-device measurement come next.
 
