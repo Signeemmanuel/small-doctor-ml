@@ -133,20 +133,20 @@ which feeds logistic regression and small MLPs.
 \toprule
 Model & Input & Weights (B) & MACs & Peak act. & ms & $\mu$J & FP32 & INT8 PTQ & Best at $\le 1\,\mu$J \\
 \midrule
-Original baseline & $128{\times}30$ & 5{,}954 & 1.59\,M & 11.5\,KB & 31.8 & 1.358 & 25.0 & 24.3 & 38.4 @ 0.62 (prune + 4-bit)$\dagger$ \\
-Base CNN, 40 b. + noise & $40{\times}30$ & 5{,}954 & 0.63\,M & 3.6\,KB & 12.6 & 1.11 & 61.7 & 61.7 & 59.7 @ 0.36 (half width) \\
-Base CNN, 32 bands & $32{\times}30$ & 5{,}954 & 0.36\,M & 2.9\,KB & 7.2 & 1.05 & 72.1 & 72.2 & --- (QAT: 75.0 @ 1.05) \\
-DS-CNN wide & $48{\times}30$ & 2{,}954 & 0.75\,M & 6.3\,KB & 15.0 & 0.696 & 72.7 & 72.0 & 72.7 @ 0.696 (fine-tuned) \\
-DS-CNN compact & $48{\times}30$ & 1{,}478 & 0.59\,M & 4.2\,KB & 11.8 & 0.406 & 67.4 & 67.3 & \textbf{70.8 @ 0.406 (distilled)} \\
-Small DenseNet & $48{\times}30$ & 2{,}746 & 1.04\,M & 14.1\,KB & 20.8 & 0.777 & 73.0* & 73.2 & \textbf{78.7 @ 0.458 (pruned + QAT)$\ddagger$} \\
-TC-ResNet8 & $40{\times}30$ & 14{,}586 & 0.33\,M & 1.6\,KB & 6.5 & 2.41 & 72.1 & 71.6 & 63.0 @ 0.69 (50\% channels) \\
-BC-ResNet-1.25 & $40{\times}30$ & 12{,}507 & 1.46\,M & 23.4\,KB & 29.1 & 2.59 & 68.9* & 70.6 & 67.8 @ 0.89 (40\% + 4-bit)$\dagger$ \\
-MobileNetV2 & $40{\times}30$ & 14{,}506 & 0.93\,M & 11.7\,KB & 18.6 & 2.63 & 75.4* & 74.3 & 74.0 @ 0.96 (60\% + 4-bit)$\dagger$ \\
+Original baseline & $128{\times}30$ & 5{,}954 & 1.59\,M & 11.5\,KiB & 31.8 & 1.358 & 25.0 & 24.3 & 38.4 @ 0.62 (prune + 4-bit)$\dagger$ \\
+Base CNN, 40 b. + noise & $40{\times}30$ & 5{,}954 & 0.63\,M & 3.6\,KiB & 12.6 & 1.11 & 61.7 & 61.7 & 59.7 @ 0.36 (half width) \\
+Base CNN, 32 bands & $32{\times}30$ & 5{,}954 & 0.36\,M & 2.9\,KiB & 7.2 & 1.05 & 72.1 & 72.2 & --- (QAT: 75.0 @ 1.05) \\
+DS-CNN wide & $48{\times}30$ & 2{,}954 & 0.75\,M & 6.3\,KiB & 15.0 & 0.696 & 72.7 & 72.0 & 72.7 @ 0.696 (fine-tuned) \\
+DS-CNN compact & $48{\times}30$ & 1{,}478 & 0.59\,M & 4.2\,KiB & 11.8 & 0.406 & 67.4 & 67.3 & \textbf{70.8 @ 0.406 (distilled)} \\
+Small DenseNet & $48{\times}30$ & 2{,}746 & 1.04\,M & 14.1\,KiB & 20.8 & 0.777 & 73.0* & 73.2 & \textbf{78.7 @ 0.458 (pruned + QAT)$\ddagger$} \\
+TC-ResNet8 & $40{\times}30$ & 14{,}586 & 0.33\,M & 1.6\,KiB & 6.5 & 2.41 & 72.1 & 71.6 & 63.0 @ 0.69 (50\% channels) \\
+BC-ResNet-1.25 & $40{\times}30$ & 12{,}507 & 1.46\,M & 23.4\,KiB & 29.1 & 2.59 & 68.9* & 70.6 & 67.8 @ 0.89 (40\% + 4-bit)$\dagger$ \\
+MobileNetV2 & $40{\times}30$ & 14{,}506 & 0.93\,M & 11.7\,KiB & 18.6 & 2.63 & 75.4* & 74.3 & 74.0 @ 0.96 (60\% + 4-bit)$\dagger$ \\
 \midrule
 MFCC flux MLP $20{\to}32{\to}2$ & 20 & 738 & 1.01\,M & 52\,B & 20.2 & 0.351 & 34.8 & 34.6 & 34.6 @ 0.351 \\
 MFCC flux logistic & 20 & 42 & 1.01\,M & 22\,B & 20.2 & 0.239 & 27.3 & 27.5 & 28.7 @ 0.239 (QAT) \\
 MFCC 1D CNN & $20{\times}30$ & 2{,}522 & 1.03\,M & 720\,B & 20.5 & 0.641 & 30.9 & 30.8 & 30.8 @ 0.641 \\
-MFCC 2D CNN & $20{\times}30$ & 5{,}954 & 1.12\,M & 1.8\,KB & 22.4 & 1.217 & 20.2 & 20.1 & --- \\
+MFCC 2D CNN & $20{\times}30$ & 5{,}954 & 1.12\,M & 1.8\,KiB & 22.4 & 1.217 & 20.2 & 20.1 & --- (none under 1\,$\mu$J) \\
 \bottomrule
 \end{tabular}}
 \vskip -0.1in
@@ -181,7 +181,7 @@ with $\alpha = 0.5$ and $T = 3$. The teacher is used only during training.
 In this instance, distillation raised the compact DS-CNN's recall from 67.3\% to \textbf{70.8\%} (three seeds), while its energy stayed at 0.406\uJ.
 
 \textbf{Quantization-aware training (QAT).} QAT inserts \cref{eq:quant} in the forward pass and back-propagates with the straight-through estimator \citep{bengio2013ste}, $\partial \hat x/\partial x \approx \mathbb{1}[q_{\min} \le x/s + z \le q_{\max}]$, so the weights learn to sit on the integer grid (here 3 extra epochs, Adam, lr $3{\times}10^{-4}$).
-In this instance, QAT raised the pruned DenseNet's recall from 72.6\% to \textbf{78.7\%} at the same 0.458\uJ{} (one seed). For the 32-band Base CNN, recall went from 72.2\% to 75.0\% at 1.05\uJ, while for the wide DS-CNN with a matched training schedule it stayed flat, going from 72.7\% to 72.5\%.
+In this instance, QAT raised the pruned DenseNet's recall from 72.6\% to \textbf{78.7\%} at the same 0.458\uJ{} (one seed). For the 32-band Base CNN, recall went from 73.3\% to 75.0\% at 1.05\uJ, while for the wide DS-CNN with a matched training schedule it stayed flat, going from 72.7\% to 72.5\%.
 
 \textbf{Below 8 bits.} Packing 4-bit weights (first and last layers at 8 bits) into the pruned MobileNetV2 cuts weight storage from 8{,}097 to 4{,}607 bytes and projected energy by a further 37\% (from 1.52 to 0.96\uJ) while recall returns to 74.0\% (\cref{fig:levers}b). On the MFCC MLP, Brevitas \citep{brevitas} 6-bit QAT saves 9\% (33.3\% recall), but 4 bits in the first layer collapse recall to ${\approx}11\%$. HGQ2 \citep{sun2024hgq} learns per-weight bit widths by minimising $\mathcal{L} + \beta\,\mathrm{EBOPs}$; at $\beta = 3{\times}10^{-6}$ it cuts classifier bit-operations by 38\% (from 45{,}056 to 28{,}038) yet saves only 3\% energy, because the unchanged front end sets a 0.232\uJ{} floor (\cref{fig:levers}c).
 
@@ -189,7 +189,7 @@ In this instance, QAT raised the pruned DenseNet's recall from 72.6\% to \textbf
   \centering
   \includegraphics[width=\textwidth]{figures/fig_levers.pdf}
   \vskip -0.1in
-  \caption{What each lever buys. (a) INT8 vs.\ FP32 estimate (\cref{eq:energy}). (b) MobileNetV2: structured pruning beats 75\% sparsity ($\times$); packed 4-bit weights (dashed, projected) recover recall. (c) MFCC MLP: the front end (shaded) dominates, so fewer bits save little.}
+  \caption{What each lever buys. (a) INT8 PTQ moves each model left (8--15$\times$ less energy; FP32 estimated with \cref{eq:energy}) without moving it down. (b) MobileNetV2: structured pruning beats 75\% sparsity ($\times$); packed 4-bit weights (dashed, projected) recover recall. (c) MFCC MLP: the front end (shaded) dominates, so fewer bits save little.}
   \label{fig:levers}
   \vskip -0.1in
 \end{figure*}
@@ -226,7 +226,7 @@ Nominal recall (pooled) & \textbf{78.7\%} & 70.8\% \\
 \quad Tanzania / UK & 86.7 / 55.9\% & 83.9 / 32.5\% \\
 Transferred recall @ FA & 51.2\% @ 0.10\% & 50.3\% @ 0.14\% \\
 Energy / window & 0.458\uJ & \textbf{0.406}\uJ \\
-Weights / peak act. & 1{,}360\,B / 9.8\,KB & 1{,}478\,B / 4.2\,KB \\
+Weights / peak act. & 1{,}360\,B / 9.8\,KiB & 1{,}478\,B / 4.2\,KiB \\
 Latency (50\,MMAC/s) & 14.4\ms & 11.8\ms \\
 \bottomrule
 \end{tabular}
@@ -245,7 +245,7 @@ Latency (50\,MMAC/s) & 14.4\ms & 11.8\ms \\
 
 \textbf{Limitations.} Energy is counted with \cref{eq:energy}, not measured; low-bit costs are projections; microphone, ADC and sleep power are excluded. The headline result is one seed, partly helped by extra training, and transferred thresholds cut recall to ${\approx}50\%$: site calibration and on-device measurement come next.
 
-\textbf{Conclusion.} Without the rig rumble, a 1.4\,KB INT8 DenseNet hears four in five mosquitoes for under half a microjoule.
+\textbf{Conclusion.} Without the rig rumble, a 1{,}360-byte INT8 DenseNet hears four in five mosquitoes for under half a microjoule.
 
 {\scriptsize\setlength{\bibsep}{0pt plus 0.3pt}
 \bibliography{references}}

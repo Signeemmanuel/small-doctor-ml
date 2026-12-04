@@ -105,17 +105,28 @@ def fig_levers():
     fig, axes = plt.subplots(1, 3, figsize=(6.75, 1.55), gridspec_kw={"width_ratios": [1, 1.15, 1.15]})
     # (a) FP32 vs INT8 energy with the card's formula (FP32: 3.7 + 0.9 pJ per MAC, 4 bytes per number)
     ax = axes[0]
-    names = ["Original\nbaseline", "DS-CNN\nwide", "MFCC\nMLP"]
-    fp32, int8 = [11.29, 5.54, 5.12], [1.358, .696, .351]
-    xi = np.arange(3); w = .36
-    ax.bar(xi - w / 2, fp32, w, color="#9a9aaa", label="FP32 (est.)")
-    ax.bar(xi + w / 2, int8, w, color="#18a874", label="INT8 PTQ")
-    for i in range(3):
-        ax.text(xi[i] - w / 2, fp32[i] + .2, f"{fp32[i]:.1f}", ha="center", fontsize=5.5)
-        ax.text(xi[i] + w / 2, int8[i] + .2, f"{int8[i]:.2f}", ha="center", fontsize=5.5)
-    ax.axhline(4, color="#e0453a", ls=":", lw=.8); ax.text(2.5, 4.15, "4 µJ", color="#e0453a", fontsize=5.5, ha="right")
-    ax.set_xticks(xi); ax.set_xticklabels(names); ax.set_ylabel("µJ / window"); ax.set_ylim(0, 12.8)
-    ax.legend(frameon=False, loc="upper right"); ax.set_title("(a) precision: FP32 vs INT8", pad=2)
+    # (name, family colour, FP32 energy est., FP32 recall, INT8 energy, INT8 recall)
+    rows = [("DS-CNN wide", FAM["ds"][1], 5.54, 72.7, .696, 72.0),
+            ("MFCC MLP", FAM["mfcc"][1], 5.12, 34.8, .351, 34.6),
+            ("original baseline", FAM["mel"][1], 11.29, 25.0, 1.358, 24.3)]
+    ax.axvspan(4, 20, color="#e0453a", alpha=.07, lw=0)
+    ax.axvline(4, color="#e0453a", ls=":", lw=.8)
+    ax.text(4.4, 53, "over the\ncard's 4 µJ", color="#e0453a", fontsize=5.2, va="center")
+    # (name y-offset, factor-label y-offset) per row, chosen so nothing overlaps
+    offs = [(3.5, -7.5, .8), (3.5, 2.5, 1.6), (-8.5, 2.5, .8)]
+    for (name, col, ef, rf, ei, ri), (dn, df, fx) in zip(rows, offs):
+        ax.plot([ei, ef], [ri, rf], color=col, lw=.8, alpha=.6, zorder=1)
+        ax.scatter([ef], [rf], s=16, facecolor="white", edgecolor=col, lw=.9, zorder=3)
+        ax.scatter([ei], [ri], s=16, color=col, zorder=3)
+        ax.text(ei * .92, ri + dn, name, fontsize=5.3, color="#333")
+        ax.text((ei * ef) ** .5 * fx, rf + df, f"{ef / ei:.0f}× less", fontsize=5, color="#666", ha="center")
+    ax.scatter([], [], s=16, facecolor="white", edgecolor="#555", lw=.9, label="FP32 (est.)")
+    ax.scatter([], [], s=16, color="#555", label="INT8 PTQ")
+    ax.set_xscale("log"); ax.set_xlim(.25, 16); ax.set_ylim(10, 82)
+    ax.set_xticks([.3, 1, 4, 10]); ax.set_xticklabels(["0.3", "1", "4", "10"])
+    ax.set_xlabel("µJ / window (log)"); ax.set_ylabel("recall (%)")
+    ax.legend(frameon=False, loc="center left", bbox_to_anchor=(0, .66), handletextpad=.2)
+    ax.set_title("(a) INT8: same recall, far less energy", pad=2)
     # (b) MobileNetV2 compression ladder (notebook 02D)
     ax = axes[1]
     pr = [("INT8", 2.63, 74.3), ("60%", 1.52, 71.3), ("40%", 1.15, 70.9), ("25%", .67, 62.0)]
