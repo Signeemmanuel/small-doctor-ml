@@ -81,7 +81,7 @@ Li, H. et~al.
 \bibitem[Pappalardo(2023)]{brevitas}
 Pappalardo, A.
 \newblock Brevitas: Neural network quantization in {PyTorch}.
-\newblock \url{https://github.com/Xilinx/brevitas}, 2023.
+\newblock GitHub: Xilinx/brevitas, 2023.
 
 \bibitem[Park et~al.(2019)]{park2019specaugment}
 Park, D.~S. et~al.

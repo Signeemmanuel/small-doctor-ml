@@ -1,8 +1,8 @@
 """Builds every figure in the report from the project's own data.
 
 Run from anywhere:  python report/figures/make_figures.py
-Sources: the 77-point deployment ranking in mosquito/index.html and HUMBUG_PRESENTATION.md,
-the audio clips in mosquito/media/sounds, and the experiment results in
+Sources: the 77-point deployment ranking in slides/index.html and HUMBUG_PRESENTATION.md,
+the audio clips in slides/media/sounds, and the experiment results in
 humbug_experiments_ranked_by_recall.csv.
 """
 import json, re, wave, pathlib
@@ -14,7 +14,7 @@ from scipy.signal import spectrogram
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-SOUNDS = ROOT / "mosquito" / "media" / "sounds"
+SOUNDS = ROOT / "slides" / "media" / "sounds"
 
 plt.rcParams.update({
     "font.family": "serif", "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
@@ -57,13 +57,13 @@ def fig_spectra():
 
 # ---------------------------------------------------------------- Fig. 3: Pareto frontier
 def load_p77():
-    html = (ROOT / "mosquito" / "index.html").read_text(encoding="utf-8")
+    html = (ROOT / "slides" / "index.html").read_text(encoding="utf-8")
     return json.loads(re.search(r"const P77 = (\[\[.*?\]\]);", html).group(1))
 
 
 def fig_pareto():
     P = load_p77()  # [id, name, evaluation, uJ, recall %, projected, on frontier, family]
-    fig, ax = plt.subplots(figsize=(6.75, 1.6))
+    fig, ax = plt.subplots(figsize=(6.75, 1.42))
     ax.axvspan(1, 4.2, color="#e0453a", alpha=.06, lw=0)
     ax.axvline(1, color="#18a874", ls="--", lw=.9); ax.axvline(4, color="#e0453a", ls=":", lw=.9)
     ax.text(.985, 52, "our 1 µJ budget", color="#18a874", rotation=90, ha="right", va="bottom", fontsize=6)
@@ -102,7 +102,7 @@ def fig_pareto():
 
 # ---------------------------------------------------------------- Fig. 4: what each lever buys
 def fig_levers():
-    fig, axes = plt.subplots(1, 3, figsize=(6.75, 1.55), gridspec_kw={"width_ratios": [1, 1.15, 1.15]})
+    fig, axes = plt.subplots(1, 3, figsize=(6.75, 1.45), gridspec_kw={"width_ratios": [1, 1.15, 1.15]})
     # (a) FP32 vs INT8 energy with the card's formula (FP32: 3.7 + 0.9 pJ per MAC, 4 bytes per number)
     ax = axes[0]
     # (name, family colour, FP32 energy est., FP32 recall, INT8 energy, INT8 recall)

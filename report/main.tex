@@ -208,7 +208,7 @@ All 77 INT8-or-lower evaluations meet the weight, activation, latency and 4\uJ{}
   \centering
   \includegraphics[width=\textwidth]{figures/fig_pareto.pdf}
   \vskip -0.1in
-  \caption{All 77 INT8-or-lower evaluations. The green staircase is the energy--recall Pareto frontier; points right of our 1\uJ{} line fall out at the second cut. The ringed point is the course baseline (1.358\uJ, 24.3\%).}
+  \caption{All 77 INT8-or-lower evaluations. Green staircase: the energy--recall Pareto frontier. Ringed: the course baseline.}
   \label{fig:pareto}
   \vskip -0.1in
 \end{figure*}
@@ -243,13 +243,18 @@ Latency (50\,MMAC/s) & 14.4\ms & 11.8\ms \\
 \section{Discussion and implications}
 \label{sec:discussion}
 
-\textbf{What moved the needle.} In order: the \emph{data} (removing rig rumble took recall from 25\% to 62--72\%), weight-thrifty \emph{architectures}, \emph{structured} pruning with packed low-bit weights, then \emph{distillation and QAT}, which are free at inference.
+\textbf{In the field.} Against the INT8 course baseline, the pruned DenseNet hears $3.2\times$ more mosquitoes (${\approx}266$ rather than ${\approx}82$ of 338 a night) for $3\times$ less energy per decision (from 1.358 to 0.458\uJ) and a $4.4\times$ smaller model. A year of nightly listening costs $365 \cdot 22{,}500 \cdot 0.458\,\mu\mathrm{J} \approx 3.8$\,J of computation, about 0.15\% of a 2.4\,kJ CR2032 coin cell (baseline: 0.46\%).
 
-\textbf{In the field.} Against the INT8 course baseline, the pruned DenseNet hears $3.2\times$ more mosquitoes (${\approx}266$ instead of ${\approx}82$ of the 338 in a typical night) for $3\times$ less energy per decision (from 1.358 to 0.458\uJ) and a $4.4\times$ smaller model. A year of nightly listening costs $365 \cdot 22{,}500 \cdot 0.458\,\mu\mathrm{J} \approx 3.8$\,J of computation, about 0.15\% of a 2.4\,kJ CR2032 coin cell (baseline: 0.46\%).
-
-\textbf{Limitations.} Energy is counted with \cref{eq:energy}, not measured; low-bit costs are projections; microphone, ADC and sleep power are excluded. The headline result is one seed, partly helped by extra training, and transferred thresholds cut recall to ${\approx}50\%$: site calibration and on-device measurement come next.
+\textbf{Limitations.} Energy is counted with \cref{eq:energy}, not measured; low-bit costs are projections; microphone, ADC and sleep power are excluded. The headline result is one seed, and transferred thresholds cut recall to ${\approx}50\%$.
 
 \textbf{Conclusion.} Without the rig rumble, a 1{,}360-byte INT8 DenseNet hears four in five mosquitoes for under half a microjoule.
+
+{\footnotesize\textbf{Author contributions.}
+\textbf{Letonde Precieux Fanes Houeha}: end-to-end exploration and adaptation of the TC-ResNet8 architecture.
+\textbf{Salim Olanrewaju Oyinlola}: end-to-end exploration and adaptation of the BC-ResNet and MobileNetV2 architectures.
+\textbf{Cheikh Doumbia}: end-to-end exploration and adaptation of the DS-CNN and DenseNet architectures.
+\textbf{Kayode Michael Makinde}: end-to-end exploration and adaptation of the MFCC experiments, and the results collation.
+\textbf{Emmanuel Signe Josue}: end-to-end exploration and experimentation of the baseline, along with exploratory data analysis.\par}
 
 {\scriptsize\setlength{\bibsep}{0pt plus 0.3pt}
 \bibliography{references}}
